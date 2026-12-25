@@ -98,7 +98,7 @@ export async function generateQuestionExplanation(
     );
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   const ai = new GoogleGenAI({ apiKey });
 
   const targetLang =
@@ -109,11 +109,11 @@ export async function generateQuestionExplanation(
   const systemInstruction = [
     "You are SeatReady AI Tutor, an expert mentor for Bangladesh public university admission exams (GST, DU, RU, CU, JU, HSTU, BUP).",
     `Respond strictly in ${targetLang}.`,
-    "Return valid JSON matching the requested schema with three keys:",
-    "- explanation: step-by-step concept clarity explaining why the correct option is right and why the student's wrong pick (if any) is incorrect.",
-    "- shortcut: a fast MCQ shortcut, mnemonic, or elimination trick for timed exams (or empty string if none applies).",
-    "- examTrapWarning: common admission exam trap or tricky wording to watch out for (or empty string if none applies).",
-    "Keep it accurate, focused, exam-oriented, and concise.",
+    "Do NOT add greetings, sign-offs, thank-yous, or motivational filler.",
+    "Return valid JSON matching the requested schema with three concise keys:",
+    "- explanation: 2-4 crisp sentences explaining why the correct option is right and why the student's wrong pick (if any) is incorrect.",
+    "- shortcut: 1 short MCQ shortcut, mnemonic, or elimination trick for timed exams.",
+    "- examTrapWarning: 1 short warning about the common exam trap or tricky wording.",
   ].join("\n");
 
   const promptLines = [
@@ -143,8 +143,8 @@ export async function generateQuestionExplanation(
     contents: promptLines.join("\n"),
     config: {
       systemInstruction,
-      temperature: 0.3,
-      maxOutputTokens: 1024,
+      temperature: 0.2,
+      maxOutputTokens: 700,
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
@@ -153,7 +153,7 @@ export async function generateQuestionExplanation(
           shortcut: { type: Type.STRING },
           examTrapWarning: { type: Type.STRING },
         },
-        required: ["explanation"],
+        required: ["explanation", "shortcut", "examTrapWarning"],
       },
     },
   });

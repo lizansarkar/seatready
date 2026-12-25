@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import {
   Difficulty,
   ExamStatus,
@@ -8,6 +10,26 @@ import {
   Stream,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
+
+// Load .env cleanly for standalone `npx tsx prisma/seed.ts` runs (Node 22+)
+if (!process.env.DATABASE_URL) {
+  const envPath = path.join(process.cwd(), ".env");
+  if (fs.existsSync(envPath)) {
+    const content = fs.readFileSync(envPath, "utf8");
+    for (const line of content.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const idx = trimmed.indexOf("=");
+      if (idx === -1) continue;
+      const key = trimmed.slice(0, idx).trim();
+      const rawVal = trimmed.slice(idx + 1).trim();
+      const val = rawVal.replace(/^["']|["']$/g, "");
+      if (!process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  }
+}
 
 const prisma = new PrismaClient();
 

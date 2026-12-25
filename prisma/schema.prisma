@@ -1,0 +1,330 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// Core Enums
+// ============================================================================
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum Stream {
+  SCIENCE
+  COMMERCE
+  ARTS
+  ALL
+}
+
+enum Language {
+  BN
+  EN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum OptionKey {
+  A
+  B
+  C
+  D
+}
+
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+// ============================================================================
+// Core Models
+// ============================================================================
+
+model User {
+  id                String   @id @default(cuid())
+  name              String
+  email             String   @unique
+  phone             String?  @unique
+  passwordHash      String   @map("password_hash")
+  role              Role     @default(STUDENT)
+  stream            Stream   @default(COMMERCE)
+  preferredLanguage Language @default(BN) @map("preferred_language")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  attempts            Attempt[]
+  monthlyLeaderboards LeaderboardMonthly[]
+  payments            Payment[]
+  subscriptions       Subscription[]
+
+  @@index([role, stream])
+  @@map("users")
+}
+
+model Unit {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  nameBn          String   @map("name_bn")
+  nameEn          String   @map("name_en")
+  universityGroup String   @map("university_group")
+  stream          Stream
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  subjects            Subject[]
+  exams               Exam[]
+  monthlyLeaderboards LeaderboardMonthly[]
+
+  @@index([stream, universityGroup])
+  @@map("units")
+}
+
+model Subject {
+  id         String @id @default(cuid())
+  unitId     String @map("unit_id")
+  nameBn     String @map("name_bn")
+  nameEn     String @map("name_en")
+  orderIndex Int    @default(0) @map("order_index")
+
+  unit      Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  chapters  Chapter[]
+  questions Question[]
+
+  @@index([unitId, orderIndex])
+  @@map("subjects")
+}
+
+model Chapter {
+  id        String @id @default(cuid())
+  subjectId String @map("subject_id")
+  nameBn    String @map("name_bn")
+  nameEn    String @map("name_en")
+
+  subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@index([subjectId])
+  @@map("chapters")
+}
+
+model Question {
+  id             String     @id @default(cuid())
+  subjectId      String     @map("subject_id")
+  chapterId      String?    @map("chapter_id")
+  questionTextBn String     @map("question_text_bn")
+  questionTextEn String?    @map("question_text_en")
+  optionABn      String     @map("option_a_bn")
+  optionAEn      String?    @map("option_a_en")
+  optionBBn      String     @map("option_b_bn")
+  optionBEn      String?    @map("option_b_en")
+  optionCBn      String     @map("option_c_bn")
+  optionCEn      String?    @map("option_c_en")
+  optionDBn      String     @map("option_d_bn")
+  optionDEn      String?    @map("option_d_en")
+  correctOption  OptionKey  @map("correct_option")
+  explanationBn  String?    @map("explanation_bn")
+  explanationEn  String?    @map("explanation_en")
+  examTrapBn     String?    @map("exam_trap_bn")
+  examTrapEn     String?    @map("exam_trap_en")
+  sourceYear     String?    @map("source_year")
+  difficulty     Difficulty @default(MEDIUM)
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  subject        Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  chapter        Chapter?        @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  examQuestions  ExamQuestion[]
+  attemptAnswers AttemptAnswer[]
+
+  @@index([subjectId, chapterId, difficulty])
+  @@map("questions")
+}
+
+model Exam {
+  id              String     @id @default(cuid())
+  unitId          String     @map("unit_id")
+  titleBn         String     @map("title_bn")
+  titleEn         String     @map("title_en")
+  totalQuestions  Int        @default(100) @map("total_questions")
+  durationMinutes Int        @default(60) @map("duration_minutes")
+  negativeMark    Decimal    @default(0.25) @db.Decimal(4, 2) @map("negative_mark")
+  passMark        Decimal    @default(30.00) @db.Decimal(5, 2) @map("pass_mark")
+  isFree          Boolean    @default(true) @map("is_free")
+  startsAt        DateTime?  @map("starts_at")
+  endsAt          DateTime?  @map("ends_at")
+  status          ExamStatus @default(DRAFT)
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  unit          Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  examQuestions ExamQuestion[]
+  attempts      Attempt[]
+
+  @@index([unitId, status])
+  @@map("exams")
+}
+
+model ExamQuestion {
+  id         String @id @default(cuid())
+  examId     String @map("exam_id")
+  questionId String @map("question_id")
+  position   Int
+
+  exam     Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, position])
+  @@unique([examId, questionId])
+  @@map("exam_questions")
+}
+
+model Attempt {
+  id              String        @id @default(cuid())
+  userId          String        @map("user_id")
+  examId          String        @map("exam_id")
+  startedAt       DateTime      @default(now()) @map("started_at")
+  expiresAt       DateTime      @map("expires_at")
+  submittedAt     DateTime?     @map("submitted_at")
+  durationSeconds Int?          @map("duration_seconds")
+  score           Decimal       @default(0.00) @db.Decimal(6, 2)
+  correctCount    Int           @default(0) @map("correct_count")
+  wrongCount      Int           @default(0) @map("wrong_count")
+  skippedCount    Int           @default(0) @map("skipped_count")
+  isRankedAttempt Boolean       @default(false) @map("is_ranked_attempt")
+  rankCached      Int?          @map("rank_cached")
+  status          AttemptStatus @default(IN_PROGRESS)
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam    Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers AttemptAnswer[]
+
+  @@index([examId, status, isRankedAttempt, score(sort: Desc), submittedAt(sort: Asc), durationSeconds(sort: Asc)])
+  @@index([userId, examId, status])
+  @@map("attempts")
+}
+
+model AttemptAnswer {
+  id             String     @id @default(cuid())
+  attemptId      String     @map("attempt_id")
+  questionId     String     @map("question_id")
+  selectedOption OptionKey? @map("selected_option")
+  isFlagged      Boolean    @default(false) @map("is_flagged")
+  isCorrect      Boolean?   @map("is_correct")
+  isMastered     Boolean    @default(false) @map("is_mastered")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([questionId, isCorrect, isMastered])
+  @@map("attempt_answers")
+}
+
+model LeaderboardMonthly {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  month      String
+  unitId     String?  @map("unit_id")
+  totalScore Decimal  @default(0.00) @db.Decimal(8, 2) @map("total_score")
+  examsTaken Int      @default(0) @map("exams_taken")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit Unit? @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, month, unitId])
+  @@index([month, unitId, totalScore(sort: Desc)])
+  @@map("leaderboard_monthly")
+}
+
+// ============================================================================
+// Plans, Payments & Subscriptions (Phase 4)
+// ============================================================================
+
+model Plan {
+  id            String   @id @default(cuid())
+  slug          String?  @unique
+  nameBn        String   @map("name_bn")
+  nameEn        String   @map("name_en")
+  descriptionBn String?  @map("description_bn")
+  descriptionEn String?  @map("description_en")
+  priceBdt      Int      @map("price_bdt")
+  durationDays  Int      @map("duration_days")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  payments      Payment[]
+  subscriptions Subscription[]
+
+  @@index([isActive])
+  @@map("plans")
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  userId       String        @map("user_id")
+  planId       String        @map("plan_id")
+  amountBdt    Int           @map("amount_bdt")
+  currency     String        @default("BDT")
+  gateway      String        @default("sslcommerz")
+  tranId       String        @unique @map("tran_id")
+  gatewayTxnId String?       @map("gateway_txn_id")
+  valId        String?       @map("val_id")
+  status       PaymentStatus @default(PENDING)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  paidAt       DateTime?     @map("paid_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan         Plan          @relation(fields: [planId], references: [id], onDelete: Restrict)
+  subscription Subscription?
+
+  @@index([userId, status])
+  @@map("payments")
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  userId    String             @map("user_id")
+  planId    String             @map("plan_id")
+  paymentId String             @unique @map("payment_id")
+  startsAt  DateTime           @map("starts_at")
+  expiresAt DateTime           @map("expires_at")
+  status    SubscriptionStatus @default(ACTIVE)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+  @@map("subscriptions")
+}

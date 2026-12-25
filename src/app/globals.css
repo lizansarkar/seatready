@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* SeatReady Exam-Paper Precision Tokens (#16301c Deep Forest Green) */
+    --background: 120 14% 97.6%; /* #f8faf8 */
+    --foreground: 132 14% 7%; /* #0f1410 */
+
+    --card: 0 0% 100%; /* #ffffff */
+    --card-foreground: 132 14% 7%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 132 14% 7%;
+
+    --primary: 134 37% 14%; /* #16301c */
+    --primary-foreground: 0 0% 100%; /* #ffffff */
+
+    --secondary: 137 25% 95%; /* #eef5f0 */
+    --secondary-foreground: 134 37% 14%;
+
+    --muted: 137 16% 94%;
+    --muted-foreground: 220 9% 35%; /* #4b5563 */
+
+    --accent: 137 25% 95%; /* #eef5f0 */
+    --accent-foreground: 134 37% 14%;
+
+    --destructive: 0 72% 51%; /* #dc2626 */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 13% 91%; /* #e5e7eb */
+    --input: 220 13% 91%;
+    --ring: 134 37% 14%;
+
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    line-height: 1.6;
+  }
+}

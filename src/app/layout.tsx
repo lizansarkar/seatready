@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Inter, Noto_Sans_Bengali } from "next/font/google";
 import { Providers } from "@/components/layout/Providers";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Toaster } from "@/components/ui/sonner";
 import { LANG_COOKIE_NAME } from "@/lib/i18n/constants";
 import type { Language } from "@/types/seatready";
@@ -54,6 +55,7 @@ export default async function RootLayout({
       <body className="min-h-screen bg-[#f8faf8] font-sans text-[#0f1410] antialiased">
         <Providers initialLang={initialLang}>
           {children}
+          <ChatWidget />
           <Toaster position="top-right" richColors />
         </Providers>
       </body>

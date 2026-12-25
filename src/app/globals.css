@@ -9,7 +9,7 @@
     --foreground: 132 14% 7%; /* #0f1410 */
 
     --card: 0 0% 100%; /* #ffffff */
-    --card-foreground: 132 14% 7%;
+    --card-foreground: 132 14% 7%; /* #0f1410 */
 
     --popover: 0 0% 100%;
     --popover-foreground: 132 14% 7%;
@@ -18,7 +18,7 @@
     --primary-foreground: 0 0% 100%; /* #ffffff */
 
     --secondary: 137 25% 95%; /* #eef5f0 */
-    --secondary-foreground: 134 37% 14%;
+    --secondary-foreground: 134 37% 14%; /* #16301c */
 
     --muted: 137 16% 94%;
     --muted-foreground: 220 9% 35%; /* #4b5563 */
@@ -33,6 +33,12 @@
     --input: 220 13% 91%;
     --ring: 134 37% 14%;
 
+    --brand-hover: #1f4227;
+    --brand-active: #0f2213;
+    --exam-correct: #15803d;
+    --exam-wrong: #dc2626;
+    --exam-flagged: #d97706;
+
     --radius: 0.5rem;
   }
 
@@ -40,10 +46,140 @@
     @apply border-border;
   }
 
-  html,
+  html {
+    background-color: #f8faf8;
+    color: #0f1410;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    line-height: 1.6;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+
+  /* Give Bengali ascenders/matras generous clearance so glyphs never clip */
+  html[lang="bn"] h1,
+  html[lang="bn"] h2,
+  html[lang="bn"] h3,
+  html[lang="bn"] h4 {
+    line-height: 1.38;
+  }
+
+  html[lang="en"] h1,
+  html[lang="en"] h2,
+  html[lang="en"] h3,
+  html[lang="en"] h4 {
+    line-height: 1.22;
+  }
+
+  ::selection {
+    background-color: #eef5f0;
+    color: #16301c;
+  }
+}
+
+@layer components {
+  /* Crisp exam-paper card surface */
+  .exam-card {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 20, 16, 0.04);
+  }
+
+  /* Subtle dotted printed-sheet grid accent (pure CSS, zero GPU blur) */
+  .exam-paper-grid {
+    background-color: #f8faf8;
+    background-image: radial-gradient(rgba(22, 48, 28, 0.11) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .exam-paper-rule {
+    border-top: 1px solid #e5e7eb;
+  }
+
+  /* Monospace-aligned numerals for countdown timers & negative marks */
+  .tabular-timer {
+    font-family: var(--font-inter), var(--font-noto-bengali), ui-sans-serif, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+  }
+
+  /* Crisp accessible focus ring in Deep Forest Green */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16301c] focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+  }
+
+  /* Lightweight 60fps OMR bubble transitions (transform + color only) */
+  .omr-bubble {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1.5px solid #d1d5db;
+    background-color: #ffffff;
+    color: #0f1410;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      transform 120ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .omr-bubble:hover:not(:disabled) {
+    border-color: #16301c;
+    background-color: #eef5f0;
+  }
+
+  .omr-bubble:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .omr-bubble-active {
+    border-color: #16301c;
+    background-color: #eef5f0;
+    color: #16301c;
+    box-shadow: 0 0 0 2px rgba(22, 48, 28, 0.16);
+  }
+
+  .omr-bubble-filled {
+    border-color: #16301c;
+    background-color: #16301c;
+    color: #ffffff;
+  }
+
+  .omr-bubble-filled:hover:not(:disabled) {
+    background-color: #1f4227;
+    border-color: #1f4227;
+    color: #ffffff;
+  }
+
+  .omr-bubble-correct {
+    border-color: #15803d;
+    background-color: #15803d;
+    color: #ffffff;
+  }
+
+  .omr-bubble-wrong {
+    border-color: #dc2626;
+    background-color: #dc2626;
+    color: #ffffff;
+  }
+
+  .omr-bubble-flagged {
+    border-color: #d97706;
+    background-color: #d97706;
+    color: #ffffff;
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 }

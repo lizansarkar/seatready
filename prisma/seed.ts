@@ -795,7 +795,115 @@ async function main() {
   }
 
   console.log(
-    `Seeded successfully: admin=${admin.email}, student=${student.email}, units=3, subjects=${subjectDefs.length}, chapters=${chapterDefs.length}, questions=${questionDefs.length}, freeExam=${freeExam.id}`
+    `Seeded base catalog: admin=${admin.email}, student=${student.email}, units=3, subjects=${subjectDefs.length}, chapters=${chapterDefs.length}, questions=${questionDefs.length}, freeExam=${freeExam.id}`
+  );
+
+  // 7. Sample Paid Published Mock Exam (to test subscription gating)
+  const paidExam = await prisma.exam.upsert({
+    where: { id: "seed-exam-gst-c-pro-01" },
+    update: {
+      unitId: gstC.id,
+      titleBn: "GST সি ইউনিট — প্রিমিয়াম পূর্ণাঙ্গ মডেল টেস্ট ০১",
+      titleEn: "GST C Unit — Premium Full Model Test 01",
+      totalQuestions: 10,
+      durationMinutes: 10,
+      negativeMark: 0.25,
+      passMark: 4.5,
+      isFree: false,
+      status: ExamStatus.PUBLISHED,
+    },
+    create: {
+      id: "seed-exam-gst-c-pro-01",
+      unitId: gstC.id,
+      titleBn: "GST সি ইউনিট — প্রিমিয়াম পূর্ণাঙ্গ মডেল টেস্ট ০১",
+      titleEn: "GST C Unit — Premium Full Model Test 01",
+      totalQuestions: 10,
+      durationMinutes: 10,
+      negativeMark: 0.25,
+      passMark: 4.5,
+      isFree: false,
+      status: ExamStatus.PUBLISHED,
+    },
+  });
+
+  for (let i = 0; i < gstCQuestionIds.length; i++) {
+    const questionId = gstCQuestionIds[i];
+    const position = i + 1;
+    await prisma.examQuestion.upsert({
+      where: {
+        examId_questionId: {
+          examId: paidExam.id,
+          questionId,
+        },
+      },
+      update: { position },
+      create: {
+        examId: paidExam.id,
+        questionId,
+        position,
+      },
+    });
+  }
+
+  // 8. Phase 4 Active Subscription Plans
+  const monthlyPlan = await prisma.plan.upsert({
+    where: { slug: "monthly-pass" },
+    update: {
+      nameBn: "মাসিক পাস",
+      nameEn: "Monthly Pass",
+      descriptionBn:
+        "৩০ দিনের জন্য সকল প্রিমিয়াম মক টেস্ট, ভুলের খাতা, র‍্যাংকিং ও AI স্টাডি কোচ আনলক করুন।",
+      descriptionEn:
+        "Unlock all premium timed mocks, Mistake Logbook, national rankings, and AI Study Coach for 30 days.",
+      priceBdt: 199,
+      durationDays: 30,
+      isActive: true,
+    },
+    create: {
+      id: "seed-plan-monthly",
+      slug: "monthly-pass",
+      nameBn: "মাসিক পাস",
+      nameEn: "Monthly Pass",
+      descriptionBn:
+        "৩০ দিনের জন্য সকল প্রিমিয়াম মক টেস্ট, ভুলের খাতা, র‍্যাংকিং ও AI স্টাডি কোচ আনলক করুন।",
+      descriptionEn:
+        "Unlock all premium timed mocks, Mistake Logbook, national rankings, and AI Study Coach for 30 days.",
+      priceBdt: 199,
+      durationDays: 30,
+      isActive: true,
+    },
+  });
+
+  const seasonPlan = await prisma.plan.upsert({
+    where: { slug: "admission-season-pass" },
+    update: {
+      nameBn: "ভর্তি সিজন পাস",
+      nameEn: "Admission Season Pass",
+      descriptionBn:
+        "১২০ দিনের পূর্ণ ভর্তি প্রস্তুতি — GST, DU, RU, CU, JU ও HSTU-এর সকল ইউনিটের আনলিমিটেড প্রিমিয়াম মক।",
+      descriptionEn:
+        "120 days of complete admission prep with unlimited premium mocks across GST, DU, RU, CU, JU, and HSTU units.",
+      priceBdt: 499,
+      durationDays: 120,
+      isActive: true,
+    },
+    create: {
+      id: "seed-plan-season",
+      slug: "admission-season-pass",
+      nameBn: "ভর্তি সিজন পাস",
+      nameEn: "Admission Season Pass",
+      descriptionBn:
+        "১২০ দিনের পূর্ণ ভর্তি প্রস্তুতি — GST, DU, RU, CU, JU ও HSTU-এর সকল ইউনিটের আনলিমিটেড প্রিমিয়াম মক।",
+      descriptionEn:
+        "120 days of complete admission prep with unlimited premium mocks across GST, DU, RU, CU, JU, and HSTU units.",
+      priceBdt: 499,
+      durationDays: 120,
+      isActive: true,
+    },
+  });
+
+  console.log(
+    `Seeded Phase 4 items: paidExam=${paidExam.id}, plans=[${monthlyPlan.slug}, ${seasonPlan.slug}]`
   );
 }
 

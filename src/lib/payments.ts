@@ -19,6 +19,22 @@ export async function hasActiveSubscription(userId: string): Promise<boolean> {
   return count > 0;
 }
 
+/**
+ * Shared server-side gate used by exam APIs to decide whether a student may open an exam.
+ * - Free exams stay open to every logged-in student (within their stream).
+ * - Admins always have access.
+ * - Paid exams require an ACTIVE subscription with expiresAt in the future.
+ */
+export async function canUserOpenExam(
+  userId: string,
+  role: string | undefined,
+  isFree: boolean
+): Promise<boolean> {
+  if (isFree) return true;
+  if (role === "ADMIN") return true;
+  return hasActiveSubscription(userId);
+}
+
 export async function getActiveSubscriptionForUser(
   userId: string
 ): Promise<SubscriptionDto | null> {

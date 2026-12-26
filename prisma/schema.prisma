@@ -301,18 +301,25 @@ model Payment {
   amountBdt    Int           @map("amount_bdt")
   currency     String        @default("BDT")
   gateway      String        @default("sslcommerz")
-  tranId       String        @unique @map("tran_id")
-  gatewayTxnId String?       @map("gateway_txn_id")
-  valId        String?       @map("val_id")
-  status       PaymentStatus @default(PENDING)
-  createdAt    DateTime      @default(now()) @map("created_at")
-  paidAt       DateTime?     @map("paid_at")
+  tranId         String        @unique @map("tran_id")
+  trxId          String?       @unique @map("trx_id")
+  gatewayTxnId   String?       @map("gateway_txn_id")
+  senderNumber   String?       @map("sender_number")
+  screenshotData String?       @map("screenshot_data")
+  rejectReason   String?       @map("reject_reason")
+  reviewedAt     DateTime?     @map("reviewed_at")
+  valId          String?       @map("val_id")
+  status         PaymentStatus @default(PENDING)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  paidAt         DateTime?     @map("paid_at")
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan         Plan          @relation(fields: [planId], references: [id], onDelete: Restrict)
   subscription Subscription?
 
   @@index([userId, status])
+  @@index([gatewayTxnId])
+  @@index([status, gateway])
   @@map("payments")
 }
 

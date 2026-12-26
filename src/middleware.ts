@@ -4,7 +4,7 @@ import { authConfig } from "@/lib/auth.config";
 
 const { auth } = NextAuth(authConfig);
 
-const STUDENT_PROTECTED_PREFIXES = ["/dashboard", "/results", "/mistakes", "/exam"];
+const STUDENT_PROTECTED_PREFIXES = ["/dashboard", "/results", "/mistakes", "/exam", "/account"];
 const EXAM_TAKE_ROUTE_RE = /^\/exams\/[^/]+\/take(?:\/.*)?$/;
 
 function buildLoginRedirect(reqUrl: URL): NextResponse {
@@ -72,5 +72,6 @@ export const config = {
     "/results/:path*",
     "/mistakes/:path*",
     "/exam/:path*",
+    "/account/:path*",
   ],
 };

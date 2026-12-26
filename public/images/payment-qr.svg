@@ -1,0 +1,40 @@
+<svg width="320" height="320" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SeatReady Nagad Payment Card (replace with official app QR)">
+  <rect width="320" height="320" rx="20" fill="#FFFFFF"/>
+  <rect x="6" y="6" width="308" height="308" rx="16" stroke="#16301c" stroke-width="2" stroke-dasharray="6 6" stroke-opacity="0.35"/>
+
+  <!-- Header pill -->
+  <rect x="60" y="28" width="200" height="34" rx="17" fill="#16301c"/>
+  <text x="160" y="50" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">NAGAD • SEND MONEY</text>
+
+  <!-- Clean geometric QR-style placeholder frame -->
+  <rect x="78" y="82" width="164" height="164" rx="14" fill="#eef5f0" stroke="#16301c" stroke-width="2"/>
+
+  <!-- Top-left finder -->
+  <rect x="96" y="100" width="36" height="36" rx="6" fill="#FFFFFF" stroke="#16301c" stroke-width="4"/>
+  <rect x="107" y="111" width="14" height="14" rx="2" fill="#16301c"/>
+
+  <!-- Top-right finder -->
+  <rect x="188" y="100" width="36" height="36" rx="6" fill="#FFFFFF" stroke="#16301c" stroke-width="4"/>
+  <rect x="199" y="111" width="14" height="14" rx="2" fill="#16301c"/>
+
+  <!-- Bottom-left finder -->
+  <rect x="96" y="192" width="36" height="36" rx="6" fill="#FFFFFF" stroke="#16301c" stroke-width="4"/>
+  <rect x="107" y="203" width="14" height="14" rx="2" fill="#16301c"/>
+
+  <!-- Decorative subtle matrix dots (clearly placeholder) -->
+  <rect x="148" y="102" width="10" height="10" rx="2" fill="#16301c" opacity="0.28"/>
+  <rect x="164" y="102" width="10" height="10" rx="2" fill="#16301c" opacity="0.28"/>
+  <rect x="148" y="118" width="10" height="10" rx="2" fill="#16301c" opacity="0.28"/>
+  <rect x="148" y="194" width="10" height="10" rx="2" fill="#16301c" opacity="0.28"/>
+  <rect x="164" y="210" width="10" height="10" rx="2" fill="#16301c" opacity="0.28"/>
+  <rect x="190" y="194" width="12" height="12" rx="2" fill="#16301c" opacity="0.28"/>
+  <rect x="208" y="212" width="12" height="12" rx="2" fill="#16301c" opacity="0.28"/>
+
+  <!-- Center SeatReady badge -->
+  <rect x="128" y="146" width="64" height="36" rx="10" fill="#16301c"/>
+  <text x="160" y="169" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">QR HERE</text>
+
+  <!-- Clear label -->
+  <text x="160" y="274" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f1410">Placeholder QR Graphic</text>
+  <text x="160" y="292" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" fill="#4b5563">Replace with your official Nagad QR</text>
+</svg>

@@ -126,11 +126,7 @@ function PricingContent() {
     }
 
     if (method === "manual") {
-      toast.info(
-        lang === "BN"
-          ? "bKash/Nagad ম্যানুয়াল QR পেমেন্ট পরবর্তী ধাপে (Part 3) যুক্ত হবে।"
-          : "bKash / Nagad manual QR checkout will be added in Part 3."
-      );
+      router.push(`/pricing/manual?planId=${encodeURIComponent(plan.id)}`);
       return;
     }
 
@@ -425,18 +421,15 @@ function PricingContent() {
               >
                 <Smartphone className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-[#0f1410] flex items-center gap-2">
+                  <p className="text-sm font-bold text-[#0f1410]">
                     {lang === "BN"
                       ? "bKash বা Nagad (ম্যানুয়াল QR)"
                       : "Pay by bKash or Nagad (manual)"}
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-[#4b5563]">
-                      {lang === "BN" ? "Part 3" : "Part 3"}
-                    </span>
                   </p>
                   <p className="text-xs text-[#4b5563] mt-0.5">
                     {lang === "BN"
-                      ? "পরবর্তী ধাপে QR কোড ও TrxID জমা দেওয়ার সুবিধা যুক্ত হবে"
-                      : "QR code & TrxID submission unlocks in the next step"}
+                      ? "নম্বরে টাকা পাঠিয়ে TrxID জমা দিন — অ্যাডমিন যাচাই করে চালু করবেন"
+                      : "Send money via QR/number, submit TrxID, approved within hours"}
                   </p>
                 </div>
               </button>
@@ -535,8 +528,8 @@ function PricingContent() {
                           <>
                             <Smartphone className="mr-2 h-4 w-4" />
                             {lang === "BN"
-                              ? "bKash / Nagad (Part 3)"
-                              : "bKash / Nagad (Coming Next)"}
+                              ? "Nagad / bKash দিয়ে পেমেন্ট করুন"
+                              : "Continue with Nagad / bKash"}
                           </>
                         ) : (
                           <>

@@ -173,6 +173,12 @@ export default function StudentDashboardPage() {
               </Link>
             )}
 
+            <Button asChild variant="outline" size="sm">
+              <Link href="/account/payments">
+                {pickLocalized(lang, "পেমেন্টসমূহ", "Payments")}
+              </Link>
+            </Button>
+
             <Button
               asChild
               className="bg-brand text-white hover:bg-brand-hover active:bg-brand-active"

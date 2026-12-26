@@ -64,6 +64,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/units", labelKey: "admin.units", icon: Layers },
   { href: "/admin/exams", labelKey: "admin.exams", icon: ClipboardList },
   { href: "/admin/questions", labelKey: "admin.questions", icon: Database },
+  { href: "/admin/payments", labelKey: "nav.pricing", icon: CreditCard },
 ];
 
 type SessionUserLike = {

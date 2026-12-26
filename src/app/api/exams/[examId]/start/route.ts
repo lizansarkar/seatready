@@ -8,9 +8,9 @@ import {
 } from "@/lib/api-utils";
 import {
   TIMER_GRACE_MS,
-  hasValidSubscription,
   submitAttemptTransactional,
 } from "@/lib/scoring";
+import { canUserOpenExam } from "@/lib/payments";
 import type {
   ActiveAttemptQuestionDto,
   AttemptStatus,
@@ -119,7 +119,7 @@ export async function POST(
           },
         },
       }),
-      isAdmin ? Promise.resolve(true) : hasValidSubscription(userId),
+      isAdmin ? Promise.resolve(true) : canUserOpenExam(userId, session.user.role, false),
     ]);
 
     if (!exam) {

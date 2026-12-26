@@ -15,6 +15,7 @@ import {
   Trophy,
 } from "lucide-react";
 
+import { PracticeLauncher } from "@/components/exam/PracticeLauncher";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -131,6 +132,9 @@ export default function ExamCatalogPage() {
             {pickLocalized(lang, "টি পরীক্ষা পাওয়া গেছে", "exams available")}
           </p>
         </div>
+
+        {/* 7-University Year & Time Practice Launcher (visible on /exams too!) */}
+        {session?.user?.id && <PracticeLauncher />}
 
         {/* Filters */}
         <div className="space-y-3 rounded-xl border border-border bg-white p-4 shadow-sm">

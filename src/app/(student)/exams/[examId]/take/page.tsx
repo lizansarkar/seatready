@@ -13,6 +13,7 @@ import {
   Loader2,
   Lock,
   Pause,
+  Play,
   RefreshCw,
 } from "lucide-react";
 
@@ -102,6 +103,8 @@ export default function TakeExamPage() {
     questions,
     answers,
     remainingSeconds,
+    isPaused,
+    isPauseBusy,
     syncStatus,
     isSubmitting,
     currentIndex,
@@ -114,6 +117,7 @@ export default function TakeExamPage() {
     toggleFlag,
     submitExam,
     retrySync,
+    togglePause,
   } = useExamSession(examId);
 
   const [mobileOmrOpen, setMobileOmrOpen] = React.useState(false);
@@ -359,18 +363,33 @@ export default function TakeExamPage() {
               <span className="font-latin">{lang === "BN" ? "EN" : "BN"}</span>
             </button>
 
-            <Link
-              href="/exams"
-              className="hidden h-9 items-center gap-1 rounded-xl border border-amber-300/80 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 sm:inline-flex"
-              title={pickLocalized(
-                lang,
-                "উত্তর সংরক্ষিত থাকবে — পরে পুনরায় শুরু করতে পারবেন",
-                "Progress stays saved — you can resume anytime"
-              )}
+            <button
+              type="button"
+              onClick={() => void togglePause()}
+              disabled={isPauseBusy || isSubmitting}
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-300/80 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-60"
+              title={
+                isPaused
+                  ? pickLocalized(lang, "পরীক্ষা পুনরায় চালু করুন", "Resume exam timer")
+                  : pickLocalized(lang, "সময় বিরত রাখুন (পরীক্ষা থেকে বের হবেন না)", "Pause exam timer")
+              }
             >
-              <Pause className="h-3.5 w-3.5" />
-              {pickLocalized(lang, "বিরতি", "Pause")}
-            </Link>
+              {isPaused ? (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span className="hidden sm:inline">
+                    {pickLocalized(lang, "চালু করুন", "Resume")}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Pause className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">
+                    {pickLocalized(lang, "বিরতি", "Pause")}
+                  </span>
+                </>
+              )}
+            </button>
 
             <Button
               type="button"
@@ -384,6 +403,95 @@ export default function TakeExamPage() {
           </div>
         </div>
       </header>
+
+      {/* Real In-Exam Pause Overlay (never kicks user out, freezes timer!) */}
+      {isPaused && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#f8faf8]/95 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={pickLocalized(lang, "পরীক্ষা বিরত আছে", "Exam paused")}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[#16301c]/20 bg-white p-7 text-center shadow-xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200">
+              <Pause className="h-7 w-7" />
+            </div>
+            <h2 className="text-xl font-bold text-[#0f1410]">
+              {pickLocalized(lang, "পরীক্ষা বিরত আছে", "Exam Paused")}
+            </h2>
+            <p className="mt-1.5 text-sm text-[#4b5563]">
+              {pickLocalized(
+                lang,
+                "আপনার সময় এখন থেমে আছে এবং সকল উত্তর নিরাপদে সংরক্ষিত আছে।",
+                "Your timer is frozen and all selected answers are safely saved."
+              )}
+            </p>
+
+            <div className="mt-5 grid grid-cols-3 gap-2.5 text-center">
+              <div className="rounded-xl border border-[#16301c]/20 bg-[#eef5f0] p-2.5">
+                <p className="text-[11px] font-medium text-[#16301c]">
+                  {pickLocalized(lang, "উত্তরিত", "Answered")}
+                </p>
+                <p className="text-lg font-extrabold tabular-nums text-[#16301c]">
+                  {formatBengaliNumber(counts.answered, lang)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-300/70 bg-amber-50 p-2.5">
+                <p className="text-[11px] font-medium text-amber-800">
+                  {pickLocalized(lang, "চিহ্নিত", "Flagged")}
+                </p>
+                <p className="text-lg font-extrabold tabular-nums text-amber-800">
+                  {formatBengaliNumber(counts.flagged, lang)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-200 bg-slate-50 p-2.5">
+                <p className="text-[11px] font-medium text-[#4b5563]">
+                  {pickLocalized(lang, "বাকি", "Left")}
+                </p>
+                <p className="text-lg font-extrabold tabular-nums text-[#0f1410]">
+                  {formatBengaliNumber(counts.skipped, lang)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-center">
+              <ExamTimer remainingSeconds={remainingSeconds} lang={lang} />
+            </div>
+
+            <div className="mt-6 flex flex-col gap-2.5">
+              <Button
+                type="button"
+                size="lg"
+                disabled={isPauseBusy}
+                onClick={() => void togglePause()}
+                className="h-12 w-full rounded-xl bg-[#16301c] text-sm font-bold text-white hover:bg-[#1f4227]"
+              >
+                {isPauseBusy ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {pickLocalized(lang, "চালু হচ্ছে...", "Resuming...")}
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4 fill-current" />
+                    {pickLocalized(lang, "পরীক্ষা পুনরায় শুরু করুন", "Resume Exam")}
+                  </>
+                )}
+              </Button>
+              <Link
+                href="/dashboard"
+                className="rounded-xl border border-gray-200 py-2.5 text-xs font-semibold text-[#4b5563] hover:bg-gray-50 hover:text-[#0f1410]"
+              >
+                {pickLocalized(
+                  lang,
+                  "ড্যাশবোর্ডে ফিরুন (পরে এখান থেকেই চালু করতে পারবেন)",
+                  "Exit to Dashboard (resume anytime)"
+                )}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main 2-Column Exam Hall Workspace */}
       <main className="mx-auto flex w-full max-w-[1360px] flex-1 gap-6 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:pb-10">

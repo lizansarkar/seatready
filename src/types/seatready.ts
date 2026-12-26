@@ -281,6 +281,7 @@ export interface StartExamResponse {
   status: AttemptStatus;
   startedAt: string;
   expiresAt: string;
+  pausedAt?: string | null;
   serverNow: string;
   exam: {
     id: string;

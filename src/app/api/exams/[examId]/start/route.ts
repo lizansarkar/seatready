@@ -144,6 +144,7 @@ export async function POST(
         status: true,
         startedAt: true,
         expiresAt: true,
+        pausedAt: true,
         answers: {
           select: {
             questionId: true,
@@ -159,17 +160,20 @@ export async function POST(
     let status: AttemptStatus;
     let startedAt: Date;
     let expiresAt: Date;
+    let pausedAt: Date | null = null;
     let resumed = false;
     let savedAnswers: SavedAnswerState[] = [];
 
     if (
       existingAttempt &&
-      now.getTime() <= existingAttempt.expiresAt.getTime() + TIMER_GRACE_MS
+      (existingAttempt.pausedAt !== null ||
+        now.getTime() <= existingAttempt.expiresAt.getTime() + TIMER_GRACE_MS)
     ) {
       attemptId = existingAttempt.id;
       status = existingAttempt.status as AttemptStatus;
       startedAt = existingAttempt.startedAt;
       expiresAt = existingAttempt.expiresAt;
+      pausedAt = existingAttempt.pausedAt;
       resumed = true;
       savedAnswers = existingAttempt.answers.map((ans) => ({
         questionId: ans.questionId,
@@ -247,6 +251,7 @@ export async function POST(
       status,
       startedAt: startedAt.toISOString(),
       expiresAt: expiresAt.toISOString(),
+      pausedAt: pausedAt ? pausedAt.toISOString() : null,
       serverNow: new Date().toISOString(),
       exam: {
         id: exam.id,

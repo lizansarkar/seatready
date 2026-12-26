@@ -20,14 +20,6 @@ import {
   pickLocalized,
 } from "@/types/seatready";
 
-interface UniversityStat {
-  code: string;
-  nameBn: string;
-  nameEn: string;
-  questionCount: number;
-  yearCount: number;
-}
-
 interface YearStat {
   year: number;
   totalQuestions: number;
@@ -37,6 +29,15 @@ interface YearStat {
     nameEn: string;
     count: number;
   }[];
+}
+
+interface UniversityStat {
+  code: string;
+  nameBn: string;
+  nameEn: string;
+  questionCount: number;
+  yearCount: number;
+  years: YearStat[];
 }
 
 interface TimePreset {
@@ -63,12 +64,9 @@ export function PracticeLauncher() {
 
   const [stream, setStream] = React.useState<Stream | null>(null);
   const [universities, setUniversities] = React.useState<UniversityStat[]>([]);
-  const [loadingUnis, setLoadingUnis] = React.useState(true);
+  const [loading, setLoading] = React.useState(true);
 
   const [selectedGroup, setSelectedGroup] = React.useState<string | null>(null);
-  const [years, setYears] = React.useState<YearStat[]>([]);
-  const [loadingYears, setLoadingYears] = React.useState(false);
-
   const [selectedYear, setSelectedYear] = React.useState<number | null>(null);
   const [durationMinutes, setDurationMinutes] = React.useState<10 | 15 | 30 | 60>(30);
   const [timePresets, setTimePresets] = React.useState<TimePreset[]>(DEFAULT_PRESETS);
@@ -76,13 +74,13 @@ export function PracticeLauncher() {
   const [starting, setStarting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  // 1. Load ONLY the student's stream summary counts (tiny <1KB aggregate)
+  // 1 SINGLE cached call loads ALL 7 universities + ALL years instantly (zero waterfall!)
   React.useEffect(() => {
     let active = true;
-    setLoadingUnis(true);
-    fetch("/api/practice/options", { cache: "no-store" })
+    setLoading(true);
+    fetch("/api/practice/options")
       .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load universities");
+        if (!res.ok) throw new Error("Failed to load practice options");
         return (await res.json()) as {
           stream: Stream;
           universities: UniversityStat[];
@@ -92,69 +90,29 @@ export function PracticeLauncher() {
       .then((json) => {
         if (!active) return;
         setStream(json.stream);
-        setUniversities(json.universities);
+        setUniversities(json.universities ?? []);
         if (json.timePresets?.length) setTimePresets(json.timePresets);
 
-        // Pre-select the first university that has questions (e.g., GST for Commerce)
         const best =
           json.universities.find((u) => u.code === "GST" && u.questionCount > 0) ??
           json.universities.find((u) => u.questionCount > 0) ??
           json.universities[0];
-        if (best) {
-          setSelectedGroup(best.code);
-        }
+        if (best) setSelectedGroup(best.code);
       })
       .catch(() => {
-        if (active) {
-          setError("Could not load university options.");
-        }
+        if (active) setError("Could not load university options.");
       })
       .finally(() => {
-        if (active) setLoadingUnis(false);
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
   }, []);
 
-  // 2. When university changes, fetch ONLY tiny year counts for THAT university + stream
-  React.useEffect(() => {
-    if (!selectedGroup) return;
-    let active = true;
-    setLoadingYears(true);
-    setSelectedYear(null); // Require explicit year selection before enabling Start!
-    setError(null);
-
-    fetch(`/api/practice/options?universityGroup=${encodeURIComponent(selectedGroup)}`, {
-      cache: "no-store",
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load years");
-        return (await res.json()) as {
-          years: YearStat[];
-          timePresets: TimePreset[];
-        };
-      })
-      .then((json) => {
-        if (!active) return;
-        setYears(json.years ?? []);
-        if (json.timePresets?.length) setTimePresets(json.timePresets);
-      })
-      .catch(() => {
-        if (active) {
-          setYears([]);
-          setError("Could not load available years.");
-        }
-      })
-      .finally(() => {
-        if (active) setLoadingYears(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [selectedGroup]);
-
+  const activeUniversity =
+    universities.find((u) => u.code === selectedGroup) ?? null;
+  const years = activeUniversity?.years ?? [];
   const activeYearStat = years.find((y) => y.year === selectedYear) ?? null;
   const activePreset =
     timePresets.find((p) => p.durationMinutes === durationMinutes) ?? DEFAULT_PRESETS[2];
@@ -162,7 +120,16 @@ export function PracticeLauncher() {
     ? Math.min(activeYearStat.totalQuestions, activePreset.targetQuestions)
     : activePreset.targetQuestions;
 
-  const canStart = Boolean(selectedGroup && selectedYear && activeYearStat && actualQuestionCount > 0 && !starting);
+  const canStart = Boolean(
+    selectedGroup && selectedYear && activeYearStat && actualQuestionCount > 0 && !starting
+  );
+
+  const handleSelectUniversity = (code: string) => {
+    if (code === selectedGroup) return;
+    setSelectedGroup(code);
+    setSelectedYear(null); // Require explicit year selection per university
+    setError(null);
+  };
 
   const handleStart = async () => {
     if (!canStart || !selectedGroup || !selectedYear) return;
@@ -245,13 +212,13 @@ export function PracticeLauncher() {
         )}
       </div>
 
-      {/* Step 1: 7 Universities */}
+      {/* Step 1: 7 Universities (instant 0ms switch!) */}
       <div className="mt-5">
         <p className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[#4b5563]">
           {pickLocalized(lang, "১. বিশ্ববিদ্যালয় নির্বাচন করুন", "1. Select University")}
         </p>
 
-        {loadingUnis ? (
+        {loading ? (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <div key={i} className="h-16 animate-pulse rounded-xl bg-[#eef5f0]" />
@@ -266,7 +233,7 @@ export function PracticeLauncher() {
                 <button
                   key={uni.code}
                   type="button"
-                  onClick={() => setSelectedGroup(uni.code)}
+                  onClick={() => handleSelectUniversity(uni.code)}
                   className={cn(
                     "flex flex-col items-center justify-center rounded-xl border px-2 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16301c]",
                     active
@@ -296,14 +263,14 @@ export function PracticeLauncher() {
         )}
       </div>
 
-      {/* Step 2: Required Exam Year */}
+      {/* Step 2: Required Exam Year (instant in-memory!) */}
       <div className="mt-5">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#4b5563]">
             <Calendar className="h-3.5 w-3.5 text-[#16301c]" />
             {pickLocalized(lang, "২. পরীক্ষার সাল নির্বাচন করুন (বাধ্যতামূলক)", "2. Select Exam Year (Required)")}
           </p>
-          {!selectedYear && !loadingYears && years.length > 0 && (
+          {!selectedYear && !loading && years.length > 0 && (
             <span className="text-xs font-medium text-amber-800">
               {pickLocalized(
                 lang,
@@ -314,7 +281,7 @@ export function PracticeLauncher() {
           )}
         </div>
 
-        {loadingYears ? (
+        {loading ? (
           <div className="flex flex-wrap gap-2.5">
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="h-14 w-28 animate-pulse rounded-xl bg-[#eef5f0]" />
@@ -324,7 +291,7 @@ export function PracticeLauncher() {
           <div className="rounded-xl border border-dashed border-gray-300 bg-[#f8faf8] px-4 py-4 text-sm text-[#4b5563]">
             {pickLocalized(
               lang,
-              `${selectedGroup ?? ""} (${streamLabel}) এর প্রশ্নব্যাংক শীঘ্রই যুক্ত হচ্ছে। এখন GST সিলেক্ট করে ৫ বছরের ৫০০টি প্রশ্ন প্র্যাকটিস করুন।`,
+              `${selectedGroup ?? ""} (${streamLabel}) এর প্রশ্নব্যাংক শীঘ্রই যুক্ত হচ্ছে। এখন GST সিলেক্ট করে ৫ বছরের ৫২০টি প্রশ্ন প্র্যাকটিস করুন।`,
               `Question bank for ${selectedGroup ?? ""} (${streamLabel}) is coming soon.`
             )}
           </div>
@@ -403,7 +370,7 @@ export function PracticeLauncher() {
         </div>
       </div>
 
-      {/* Subject distribution preview for selected year */}
+      {/* Subject distribution preview */}
       {activeYearStat && activeYearStat.subjects.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-[#f8faf8] px-3.5 py-2.5 text-xs text-[#4b5563] ring-1 ring-[#e5e7eb]">
           <span className="font-semibold text-[#0f1410]">

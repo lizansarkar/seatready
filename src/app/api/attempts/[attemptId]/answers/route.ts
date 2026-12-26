@@ -27,6 +27,7 @@ export async function PATCH(
         examId: true,
         status: true,
         expiresAt: true,
+        pausedAt: true,
       },
     });
 
@@ -47,6 +48,14 @@ export async function PATCH(
         409,
         "Attempt has already been submitted",
         "ALREADY_SUBMITTED"
+      );
+    }
+
+    if (attempt.pausedAt) {
+      return jsonError(
+        409,
+        "Exam is currently paused. Resume to save answers.",
+        "ATTEMPT_PAUSED"
       );
     }
 

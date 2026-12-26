@@ -92,6 +92,8 @@ export function useExamSession(examId: string) {
   const [resumed, setResumed] = React.useState(false);
 
   const [remainingSeconds, setRemainingSeconds] = React.useState<number>(0);
+  const [isPaused, setIsPaused] = React.useState(false);
+  const [isPauseBusy, setIsPauseBusy] = React.useState(false);
   const [syncStatus, setSyncStatus] = React.useState<SyncStatus>("saved");
   const [lastSavedAt, setLastSavedAt] = React.useState<Date | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -106,13 +108,14 @@ export function useExamSession(examId: string) {
   const dirtyRef = React.useRef<Set<string>>(new Set());
   const isFlushingRef = React.useRef(false);
   const isSubmittingRef = React.useRef(false);
+  const isPausedRef = React.useRef(false);
   const autoSubmitTriggeredRef = React.useRef(false);
   const clockOffsetMsRef = React.useRef(0);
   const expiresAtMsRef = React.useRef<number | null>(null);
 
   const flushDirtyAnswers = React.useCallback(async (opts?: { keepalive?: boolean }) => {
     const id = attemptIdRef.current;
-    if (!id || isSubmittingRef.current) return;
+    if (!id || isSubmittingRef.current || isPausedRef.current) return;
     if (dirtyRef.current.size === 0) return;
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -352,9 +355,20 @@ export function useExamSession(examId: string) {
         setAnswers({ ...mergedAnswers });
         setResumed(Boolean(data.resumed));
 
+        const serverPausedAtMs = data.pausedAt ? new Date(data.pausedAt).getTime() : null;
+        const initiallyPaused = serverPausedAtMs !== null;
+        isPausedRef.current = initiallyPaused;
+        setIsPaused(initiallyPaused);
+
         const initialRemaining = Math.max(
           0,
-          Math.ceil((expiresAtMs - (Date.now() + clockOffsetMsRef.current)) / 1000)
+          Math.ceil(
+            (expiresAtMs -
+              (initiallyPaused && serverPausedAtMs
+                ? serverPausedAtMs
+                : Date.now() + clockOffsetMsRef.current)) /
+              1000
+          )
         );
         setRemainingSeconds(initialRemaining);
         setSyncStatus(
@@ -386,11 +400,12 @@ export function useExamSession(examId: string) {
     };
   }, [examId, router, flushDirtyAnswers]);
 
-  // Server-synced countdown timer
+  // Server-synced countdown timer (freezes cleanly while paused!)
   React.useEffect(() => {
-    if (!attemptId || loading || isSubmitting) return;
+    if (!attemptId || loading || isSubmitting || isPaused) return;
 
     const tick = () => {
+      if (isPausedRef.current) return;
       const expiresAtMs = expiresAtMsRef.current;
       if (!expiresAtMs) return;
       const syncedNow = Date.now() + clockOffsetMsRef.current;
@@ -406,7 +421,7 @@ export function useExamSession(examId: string) {
     tick();
     const timer = window.setInterval(tick, 500);
     return () => window.clearInterval(timer);
-  }, [attemptId, loading, isSubmitting, submitExam]);
+  }, [attemptId, loading, isSubmitting, isPaused, submitExam]);
 
   // 4-second periodic batch sync + online / visibilitychange / beforeunload hooks
   React.useEffect(() => {
@@ -531,6 +546,74 @@ export function useExamSession(examId: string) {
     void flushDirtyAnswers();
   }, [flushDirtyAnswers]);
 
+  const togglePause = React.useCallback(async () => {
+    const id = attemptIdRef.current;
+    if (!id || isSubmittingRef.current || isPauseBusy) return;
+
+    const targetAction: "pause" | "resume" = isPausedRef.current ? "resume" : "pause";
+    setIsPauseBusy(true);
+
+    if (targetAction === "pause") {
+      // Save any pending clicks first, while immediately freezing UI timer (0ms lag!)
+      if (dirtyRef.current.size > 0) {
+        await flushDirtyAnswers();
+      }
+      isPausedRef.current = true;
+      setIsPaused(true);
+
+      try {
+        const res = await fetch(`/api/attempts/${id}/pause`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "pause" }),
+        });
+        if (!res.ok) {
+          throw new Error("Could not pause exam");
+        }
+        const data = (await res.json()) as {
+          expiresAt: string;
+          serverNow: string;
+        };
+        clockOffsetMsRef.current = new Date(data.serverNow).getTime() - Date.now();
+        expiresAtMsRef.current = new Date(data.expiresAt).getTime();
+      } catch {
+        isPausedRef.current = false;
+        setIsPaused(false);
+        toast.error("Could not pause timer right now. Please try again.");
+      } finally {
+        setIsPauseBusy(false);
+      }
+      return;
+    }
+
+    // Resume: ask server for extended expiresAt so exact paused time is restored
+    try {
+      const res = await fetch(`/api/attempts/${id}/pause`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resume" }),
+      });
+      if (!res.ok) {
+        throw new Error("Could not resume exam");
+      }
+      const data = (await res.json()) as {
+        expiresAt: string;
+        serverNow: string;
+      };
+      const serverNowMs = new Date(data.serverNow).getTime();
+      const newExpiresMs = new Date(data.expiresAt).getTime();
+      clockOffsetMsRef.current = serverNowMs - Date.now();
+      expiresAtMsRef.current = newExpiresMs;
+      setRemainingSeconds(Math.max(0, Math.ceil((newExpiresMs - serverNowMs) / 1000)));
+      isPausedRef.current = false;
+      setIsPaused(false);
+    } catch {
+      toast.error("Could not resume exam. Check your connection and try again.");
+    } finally {
+      setIsPauseBusy(false);
+    }
+  }, [flushDirtyAnswers, isPauseBusy]);
+
   return {
     loading,
     error,
@@ -541,6 +624,8 @@ export function useExamSession(examId: string) {
     answers,
     resumed,
     remainingSeconds,
+    isPaused,
+    isPauseBusy,
     syncStatus,
     lastSavedAt,
     isSubmitting,
@@ -554,5 +639,6 @@ export function useExamSession(examId: string) {
     toggleFlag,
     submitExam,
     retrySync,
+    togglePause,
   };
 }

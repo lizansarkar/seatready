@@ -1,15 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   CreditCard,
   Loader2,
+  RefreshCw,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -28,6 +31,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   formatBengaliNumber,
   pickLocalized,
@@ -43,22 +47,24 @@ interface PlansPayload {
   sandbox: boolean;
 }
 
+type PaymentMethod = "sslcommerz" | "manual";
+
 const FEATURES_BN = [
   "সকল প্রিমিয়াম ১০০-MCQ টাইমড মক টেস্ট",
-  "সার্ভার-সিঙ্কড টাইমার ও অটো-সেভ (অফলাইন সাপোর্ট)",
+  "সার্ভার-সিঙ্কড টাইমার, বিরতি ও অটো-সেভ",
   "অধ্যায়ভিত্তিক দুর্বলতা ও নেগেটিভ মার্ক বিশ্লেষণ",
   "ভুলের খাতা (Mistake Logbook) ও Exam Trap গাইড",
-  "AI স্টাডি কোচ — বাংলা ও ইংরেজিতে ব্যাখ্যা",
-  "রিয়েল-টাইম জাতীয় মেধা তালিকা ও র‍্যাংকিং",
+  "AI ব্যাখ্যা — বাংলা ও ইংরেজিতে শর্টকাটসহ",
+  "রিয়েল-টাইম মেধা তালিকা ও র‍্যাংকিং",
 ];
 
 const FEATURES_EN = [
   "All premium 100-MCQ timed admission mock exams",
-  "Server-synced countdown timer & offline auto-save",
+  "Server-synced timer, real Pause/Resume & auto-save",
   "Chapter-wise weakness & negative-mark diagnostics",
   "Mistake Logbook with Exam Trap callouts",
-  "AI Study Coach explanations in Bangla & English",
-  "Real-time national leaderboard & rank tracking",
+  "AI explanations in Bangla & English with shortcuts",
+  "Real-time leaderboard & merit rank tracking",
 ];
 
 function PricingContent() {
@@ -73,47 +79,64 @@ function PricingContent() {
 
   const [data, setData] = useState<PlansPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [method, setMethod] = useState<PaymentMethod>("sslcommerz");
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [gatewayNotice, setGatewayNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    fetch("/api/plans", { cache: "no-store" })
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load plans");
-        return (await res.json()) as PlansPayload;
-      })
-      .then((json) => {
-        if (active) setData(json);
-      })
-      .catch(() => {
-        if (active) {
-          toast.error(
-            lang === "BN"
-              ? "প্ল্যান তথ্য লোড করা যায়নি।"
-              : "Could not load pricing plans."
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+  const loadPlans = useCallback(async () => {
+    try {
+      const res = await fetch("/api/plans", { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed to load plans");
+      const json = (await res.json()) as PlansPayload;
+      setData(json);
+    } catch {
+      toast.error(
+        lang === "BN"
+          ? "প্ল্যান তথ্য লোড করা যায়নি।"
+          : "Could not load pricing plans."
+      );
+    } finally {
+      setLoading(false);
+    }
   }, [lang]);
+
+  useEffect(() => {
+    void loadPlans();
+  }, [loadPlans]);
+
+  const handleRefreshStatus = async () => {
+    setCheckingStatus(true);
+    try {
+      await loadPlans();
+      toast.success(
+        lang === "BN" ? "স্ট্যাটাস আপডেট করা হয়েছে।" : "Payment status refreshed."
+      );
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   const handleCheckout = async (plan: PlanDto) => {
     setGatewayNotice(null);
+
     if (sessionStatus !== "authenticated") {
       router.push("/login?callbackUrl=/pricing");
       return;
     }
 
+    if (method === "manual") {
+      toast.info(
+        lang === "BN"
+          ? "bKash/Nagad ম্যানুয়াল QR পেমেন্ট পরবর্তী ধাপে (Part 3) যুক্ত হবে।"
+          : "bKash / Nagad manual QR checkout will be added in Part 3."
+      );
+      return;
+    }
+
     setBusyPlanId(plan.id);
     try {
-      const res = await fetch("/api/payments/init", {
+      const res = await fetch("/api/payments/sslcommerz/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planId: plan.id }),
@@ -128,8 +151,8 @@ function PricingContent() {
         if (body.code === "PAYMENT_NOT_CONFIGURED") {
           const msg =
             lang === "BN"
-              ? "SSLCommerz স্যান্ডবক্স কী এখনো কনফিগার করা হয়নি (.env ফাইলে SSLCOMMERZ_STORE_ID ও SSLCOMMERZ_STORE_PASSWD যোগ করুন)।"
-              : "SSLCommerz sandbox keys are not configured yet. Add SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWD in .env.";
+              ? "SSLCommerz স্যান্ডবক্স কী এখনো কনফিগার করা হয়নি। .env ফাইলে SSLCOMMERZ_STORE_ID ও SSLCOMMERZ_STORE_PASSWD যোগ করুন।"
+              : "SSLCommerz sandbox credentials are not set yet. Add SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWD in .env.";
           setGatewayNotice(msg);
           toast.info(msg);
           return;
@@ -138,7 +161,7 @@ function PricingContent() {
           body.error ||
             (lang === "BN"
               ? "পেমেন্ট শুরু করা যায়নি।"
-              : "Failed to initiate payment.")
+              : "Failed to start payment session.")
         );
         return;
       }
@@ -155,48 +178,46 @@ function PricingContent() {
     }
   };
 
-  const formatExpiry = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleDateString(lang === "BN" ? "bn-BD" : "en-US", {
+  const formatExpiry = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "BN" ? "bn-BD" : "en-US", {
       year: "numeric",
       month: "long",
       day: "numeric",
     });
-  };
 
   const features = lang === "BN" ? FEATURES_BN : FEATURES_EN;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-[#f8faf8]">
       <Navbar />
       <main className="flex-1">
         <section className="exam-paper-grid border-b border-border py-12 md:py-16">
           <div className="container max-w-5xl text-center space-y-4">
             <Badge
               variant="secondary"
-              className="border border-primary/15 text-primary font-semibold px-3 py-1"
+              className="border border-[#16301c]/20 bg-[#eef5f0] text-[#16301c] font-semibold px-3 py-1"
             >
               <Sparkles className="mr-1.5 h-3.5 w-3.5" />
               {lang === "BN"
                 ? "ভর্তি প্রস্তুতির জন্য সাশ্রয়ী সাবস্ক্রিপশন"
                 : "Simple, student-friendly admission passes"}
             </Badge>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-[#0f1410]">
               {lang === "BN"
                 ? "আপনার লক্ষ্য অনুযায়ী প্ল্যান বেছে নিন"
                 : "Choose the pass built for your admission season"}
             </h1>
-            <p className="mx-auto max-w-2xl text-sm md:text-base text-muted-foreground">
+            <p className="mx-auto max-w-2xl text-sm md:text-base text-[#4b5563]">
               {lang === "BN"
-                ? "বিনামূল্যে ডায়াগনস্টিক মক দিয়ে শুরু করুন। সম্পূর্ণ প্রিমিয়াম মডেল টেস্ট, অধ্যায়ভিত্তিক দুর্বলতা বিশ্লেষণ ও AI কোচ আনলক করতে একটি পাস নিন।"
-                : "Start free with diagnostic mocks. Upgrade anytime to unlock full premium exams, mistake diagnostics, and AI explanations."}
+                ? "মাত্র ৳৯৯ থেকে সকল প্রিমিয়াম মক টেস্ট এবং প্রতিটি প্রশ্নের AI ব্যাখ্যা আনলক করুন।"
+                : "Unlock all premium mock tests and AI explanations starting at just ৳99."}
             </p>
             {data?.sandbox && (
               <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {lang === "BN"
-                  ? "SSLCommerz স্যান্ডবক্স মোড সক্রিয় — সার্ভার-ভেরিফাইড IPN"
-                  : "SSLCommerz Sandbox mode — server-verified IPN"}
+                  ? "SSLCommerz স্যান্ডবক্স মোড — সার্ভার IPN দ্বারা যাচাইকৃত"
+                  : "SSLCommerz Sandbox mode — verified strictly via server IPN"}
               </p>
             )}
           </div>
@@ -215,25 +236,57 @@ function PricingContent() {
                 </p>
                 <p className="text-xs text-[#4b5563]">
                   {lang === "BN"
-                    ? "পাস নিলেই সকল প্রিমিয়াম মক টেস্ট এবং প্রতিটি প্রশ্নের AI ব্যাখ্যা, শর্টকাট ও পরীক্ষার ফাঁদ সতর্কতা চালু হয়ে যাবে।"
-                    : "Any active pass immediately unlocks premium mocks plus AI explanations, shortcuts, and exam-trap alerts."}
+                    ? "পাস নিলেই সকল প্রিমিয়াম মক টেস্ট এবং প্রতিটি প্রশ্নের AI ব্যাখ্যা চালু হয়ে যাবে।"
+                    : "An active pass unlocks premium mocks plus AI explanations, shortcuts, and exam-trap alerts."}
                 </p>
               </div>
             </div>
           )}
 
-          {/* Payment callback outcome banner */}
-          {paymentOutcome === "success" && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+          {/* Pending confirmation banner (from browser success redirect — IPN verifies & unlocks!) */}
+          {paymentOutcome === "pending" && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-[#16301c]/25 bg-[#eef5f0] p-4 text-[#0f1410]">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5" />
+                <Clock className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-sm">
+                    {lang === "BN"
+                      ? "পেমেন্ট গ্রহণ করা হয়েছে — সার্ভার যাচাইয়ের অপেক্ষায়"
+                      : "Payment received — confirming with server (IPN)"}
+                  </p>
+                  <p className="text-xs text-[#4b5563]">
+                    {lang === "BN"
+                      ? "নিরাপত্তার জন্য সার্ভার-টু-সার্ভার IPN যাচাই সম্পন্ন হলেই আপনার সাবস্ক্রিপশন চালু হবে।"
+                      : "For security, your subscription unlocks only after server-to-server IPN verification."}
+                    {tranId ? ` (${tranId})` : ""}
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={checkingStatus}
+                onClick={() => void handleRefreshStatus()}
+              >
+                <RefreshCw
+                  className={cn("mr-1.5 h-3.5 w-3.5", checkingStatus && "animate-spin")}
+                />
+                {lang === "BN" ? "স্ট্যাটাস দেখুন" : "Check Status"}
+              </Button>
+            </div>
+          )}
+
+          {paymentOutcome === "success" && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-[#16301c]/25 bg-[#eef5f0] p-4 text-[#0f1410]">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <p className="font-semibold text-sm">
                     {lang === "BN"
                       ? "পেমেন্ট সফলভাবে যাচাই হয়েছে!"
                       : "Payment verified successfully!"}
                   </p>
-                  <p className="text-xs text-emerald-800">
+                  <p className="text-xs text-[#4b5563]">
                     {lang === "BN"
                       ? "আপনার প্রিমিয়াম সাবস্ক্রিপশন এখন সক্রিয়।"
                       : "Your premium subscription is now active."}
@@ -241,7 +294,7 @@ function PricingContent() {
                   </p>
                 </div>
               </div>
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="bg-[#16301c] text-white hover:bg-[#1f4227]">
                 <Link href="/exams">
                   {lang === "BN" ? "পরীক্ষায় যান" : "Go to Exams"}
                 </Link>
@@ -251,17 +304,17 @@ function PricingContent() {
 
           {paymentOutcome === "failed" && (
             <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-              <XCircle className="h-5 w-5 text-red-700 shrink-0 mt-0.5" />
+              <XCircle className="h-5 w-5 text-[#dc2626] shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <p className="font-semibold text-sm">
                   {lang === "BN"
-                    ? "পেমেন্ট যাচাই করা যায়নি"
+                    ? "পেমেন্ট সম্পন্ন হয়নি"
                     : "Payment could not be completed"}
                 </p>
                 <p className="text-xs text-red-800">
                   {lang === "BN"
-                    ? "অনুগ্রহ করে আবার চেষ্টা করুন অথবা আপনার লেনদেন আইডি যাচাই করুন।"
-                    : "Please try again. If money was deducted, our server webhook will verify it automatically."}
+                    ? "অনুগ্রহ করে আবার চেষ্টা করুন। টাকা কেটে নিলে IPN স্বয়ংক্রিয়ভাবে যাচাই করবে।"
+                    : "Please try again. If you were charged, our IPN webhook will verify it."}
                   {tranId ? ` (${tranId})` : ""}
                 </p>
               </div>
@@ -279,8 +332,8 @@ function PricingContent() {
                 </p>
                 <p className="text-xs text-amber-800">
                   {lang === "BN"
-                    ? "যেকোনো সময় নিচের প্ল্যান থেকে পুনরায় সাবস্ক্রাইব করতে পারেন।"
-                    : "No charge was made. You can select a pass below whenever you are ready."}
+                    ? "কোনো টাকা কাটা হয়নি। যেকোনো সময় আবার চেষ্টা করতে পারেন।"
+                    : "No charge was made. You can choose a plan anytime."}
                 </p>
               </div>
             </div>
@@ -293,16 +346,16 @@ function PricingContent() {
             </div>
           )}
 
-          {/* Current active subscription card */}
+          {/* Active subscription banner */}
           {data?.activeSubscription && (
-            <Card className="border-primary/25 bg-secondary/40">
+            <Card className="border-[#16301c]/25 bg-[#eef5f0]/70">
               <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <Badge className="bg-primary text-primary-foreground">
+                    <Badge className="bg-[#16301c] text-white">
                       {lang === "BN" ? "সক্রিয় পাস" : "Active Pass"}
                     </Badge>
-                    <span className="font-semibold text-foreground">
+                    <span className="font-semibold text-[#0f1410]">
                       {pickLocalized(
                         lang,
                         data.activeSubscription.planNameBn,
@@ -310,7 +363,7 @@ function PricingContent() {
                       )}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-[#4b5563]">
                     {lang === "BN"
                       ? `মেয়াদ শেষ: ${formatExpiry(data.activeSubscription.expiresAt)}`
                       : `Valid until: ${formatExpiry(data.activeSubscription.expiresAt)}`}
@@ -318,16 +371,79 @@ function PricingContent() {
                 </div>
                 <Button asChild variant="outline" size="sm">
                   <Link href="/exams">
-                    {lang === "BN"
-                      ? "প্রিমিয়াম মক দিন"
-                      : "Browse Premium Exams"}
+                    {lang === "BN" ? "পরীক্ষায় যান" : "Browse Exams"}
                   </Link>
                 </Button>
               </CardContent>
             </Card>
           )}
 
-          {/* Plan cards */}
+          {/* Payment Method Selector */}
+          <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#4b5563] mb-3">
+              {lang === "BN"
+                ? "পেমেন্ট পদ্ধতি নির্বাচন করুন"
+                : "Choose payment method"}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setMethod("sslcommerz")}
+                aria-pressed={method === "sslcommerz"}
+                className={cn(
+                  "flex items-start gap-3 rounded-xl border p-4 text-left transition-colors",
+                  method === "sslcommerz"
+                    ? "border-[#16301c] bg-[#eef5f0] ring-2 ring-[#16301c]/15"
+                    : "border-gray-200 bg-white hover:border-[#16301c]/40"
+                )}
+              >
+                <CreditCard className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-[#0f1410]">
+                    {lang === "BN"
+                      ? "অনলাইন পেমেন্ট (SSLCommerz)"
+                      : "Pay online (SSLCommerz)"}
+                  </p>
+                  <p className="text-xs text-[#4b5563] mt-0.5">
+                    {lang === "BN"
+                      ? "কার্ড, মোবাইল ব্যাংকিং — IPN যাচাই হলে সাথে সাথে চালু"
+                      : "Cards & mobile banking — unlocks automatically on IPN"}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMethod("manual")}
+                aria-pressed={method === "manual"}
+                className={cn(
+                  "flex items-start gap-3 rounded-xl border p-4 text-left transition-colors",
+                  method === "manual"
+                    ? "border-[#16301c] bg-[#eef5f0] ring-2 ring-[#16301c]/15"
+                    : "border-gray-200 bg-white hover:border-[#16301c]/40"
+                )}
+              >
+                <Smartphone className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-[#0f1410] flex items-center gap-2">
+                    {lang === "BN"
+                      ? "bKash বা Nagad (ম্যানুয়াল QR)"
+                      : "Pay by bKash or Nagad (manual)"}
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-[#4b5563]">
+                      {lang === "BN" ? "Part 3" : "Part 3"}
+                    </span>
+                  </p>
+                  <p className="text-xs text-[#4b5563] mt-0.5">
+                    {lang === "BN"
+                      ? "পরবর্তী ধাপে QR কোড ও TrxID জমা দেওয়ার সুবিধা যুক্ত হবে"
+                      : "QR code & TrxID submission unlocks in the next step"}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Plan Cards */}
           {loading ? (
             <div className="grid gap-6 md:grid-cols-2">
               <Skeleton className="h-[420px] rounded-xl" />
@@ -346,22 +462,22 @@ function PricingContent() {
                     key={plan.id}
                     className={
                       isSeason
-                        ? "relative flex flex-col border-2 border-primary shadow-sm"
-                        : "relative flex flex-col border border-border"
+                        ? "relative flex flex-col border-2 border-[#16301c] shadow-sm bg-white"
+                        : "relative flex flex-col border border-[#e5e7eb] bg-white"
                     }
                   >
                     {isSeason && (
                       <div className="absolute -top-3 left-6">
-                        <Badge className="bg-primary text-primary-foreground px-3 py-0.5 text-xs font-semibold">
+                        <Badge className="bg-[#16301c] text-white px-3 py-0.5 text-xs font-semibold">
                           {lang === "BN" ? "সেরা সাশ্রয়" : "Best Value"}
                         </Badge>
                       </div>
                     )}
                     <CardHeader className="pb-4">
-                      <CardTitle className="text-xl font-bold text-foreground">
+                      <CardTitle className="text-xl font-bold text-[#0f1410]">
                         {pickLocalized(lang, plan.nameBn, plan.nameEn)}
                       </CardTitle>
-                      <CardDescription className="text-sm">
+                      <CardDescription className="text-sm text-[#4b5563]">
                         {pickLocalized(
                           lang,
                           plan.descriptionBn,
@@ -371,19 +487,19 @@ function PricingContent() {
                     </CardHeader>
                     <CardContent className="flex-1 space-y-6">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-4xl font-bold tabular-nums text-foreground">
+                        <span className="text-4xl font-bold tabular-nums text-[#0f1410]">
                           ৳{formatBengaliNumber(plan.priceBdt, lang)}
                         </span>
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-sm text-[#4b5563]">
                           / {formatBengaliNumber(plan.durationDays, lang)}{" "}
                           {lang === "BN" ? "দিন" : "days"}
                         </span>
                       </div>
 
-                      <ul className="space-y-2.5 text-sm text-foreground">
+                      <ul className="space-y-2.5 text-sm text-[#0f1410]">
                         {features.map((feat) => (
                           <li key={feat} className="flex items-start gap-2.5">
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-exam-correct mt-0.5" />
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16301c] mt-0.5" />
                             <span>{feat}</span>
                           </li>
                         ))}
@@ -391,11 +507,16 @@ function PricingContent() {
                     </CardContent>
                     <CardFooter className="pt-2">
                       <Button
-                        className="w-full"
+                        className={cn(
+                          "w-full",
+                          isSeason
+                            ? "bg-[#16301c] text-white hover:bg-[#1f4227]"
+                            : "border-[#16301c]/30 text-[#16301c] hover:bg-[#eef5f0]"
+                        )}
                         size="lg"
                         variant={isSeason ? "default" : "outline"}
                         disabled={Boolean(busyPlanId)}
-                        onClick={() => handleCheckout(plan)}
+                        onClick={() => void handleCheckout(plan)}
                       >
                         {isBusy ? (
                           <>
@@ -404,16 +525,25 @@ function PricingContent() {
                               ? "গেটওয়ে চালু হচ্ছে..."
                               : "Connecting gateway..."}
                           </>
+                        ) : sessionStatus !== "authenticated" ? (
+                          lang === "BN" ? (
+                            "সাবস্ক্রাইব করতে লগইন করুন"
+                          ) : (
+                            "Log in to Subscribe"
+                          )
+                        ) : method === "manual" ? (
+                          <>
+                            <Smartphone className="mr-2 h-4 w-4" />
+                            {lang === "BN"
+                              ? "bKash / Nagad (Part 3)"
+                              : "bKash / Nagad (Coming Next)"}
+                          </>
                         ) : (
                           <>
                             <CreditCard className="mr-2 h-4 w-4" />
-                            {sessionStatus === "authenticated"
-                              ? lang === "BN"
-                                ? "SSLCommerz দিয়ে পেমেন্ট করুন"
-                                : "Subscribe with SSLCommerz"
-                              : lang === "BN"
-                                ? "সাবস্ক্রাইব করতে লগইন করুন"
-                                : "Log in to Subscribe"}
+                            {lang === "BN"
+                              ? "SSLCommerz দিয়ে পেমেন্ট করুন"
+                              : "Pay with SSLCommerz"}
                           </>
                         )}
                       </Button>
@@ -425,47 +555,47 @@ function PricingContent() {
           )}
 
           {/* Trust strip */}
-          <div className="rounded-xl border border-border bg-card p-6 grid gap-4 md:grid-cols-3 text-sm">
+          <div className="rounded-xl border border-[#e5e7eb] bg-white p-6 grid gap-4 md:grid-cols-3 text-sm">
             <div className="flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <ShieldCheck className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-foreground">
+                <p className="font-semibold text-[#0f1410]">
                   {lang === "BN"
                     ? "সার্ভার-ভেরিফাইড নিরাপত্তা"
-                    : "Server-verified security"}
+                    : "Server-verified IPN only"}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="text-xs text-[#4b5563] mt-0.5">
                   {lang === "BN"
-                    ? "প্রতিটি পেমেন্ট `val_id` ও টাকার পরিমাণ সার্ভার-টু-সার্ভার যাচাই হয়।"
-                    : "Every payment is validated server-to-server against SSLCommerz."}
+                    ? "ব্রাউজার রিডাইরেক্টে কখনোই আনলক হয় না — শুধু IPN val_id যাচাই হলেই চালু হয়।"
+                    : "Browser redirects never unlock access; only server-validated IPN does."}
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <CreditCard className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <CreditCard className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-foreground">
+                <p className="font-semibold text-[#0f1410]">
                   {lang === "BN"
-                    ? "বিকাশ, নগদ, রকেট ও কার্ড"
-                    : "bKash, Nagad, Rocket & Cards"}
+                    ? "ডাটাবেস থেকে নির্ধারিত মূল্য"
+                    : "Database-locked pricing"}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="text-xs text-[#4b5563] mt-0.5">
                   {lang === "BN"
-                    ? "SSLCommerz স্যান্ডবক্সের মাধ্যমে নিরাপদ ও দ্রুত চেকআউট।"
-                    : "Seamless checkout via SSLCommerz hosted payment gateway."}
+                    ? "প্রতিটি পেমেন্টের টাকার পরিমাণ সরাসরি সার্ভার ডাটাবেস থেকে নেওয়া হয়।"
+                    : "Amounts always come strictly from the Plan table on the server."}
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-foreground">
-                  {lang === "BN" ? "তাৎক্ষণিক অ্যাক্টিভেশন" : "Instant activation"}
+                <p className="font-semibold text-[#0f1410]">
+                  {lang === "BN" ? "নিরাপদ রিনিউয়াল" : "Fair renewal stacking"}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="text-xs text-[#4b5563] mt-0.5">
                   {lang === "BN"
-                    ? "পেমেন্ট নিশ্চিত হওয়ার সাথে সাথে প্রিমিয়াম মক টেস্ট খুলে যাবে।"
-                    : "All premium exams unlock immediately upon verified payment."}
+                    ? "আগের পাস চালু থাকতেই রিনিউ করলে মেয়াদ আগের তারিখের পর থেকে যুক্ত হবে।"
+                    : "Renewing early extends from your current expiry date."}
                 </p>
               </div>
             </div>
@@ -481,8 +611,8 @@ export default function PricingPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center p-6">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <div className="min-h-screen bg-[#f8faf8] flex items-center justify-center p-6">
+          <Loader2 className="h-6 w-6 animate-spin text-[#16301c]" />
         </div>
       }
     >

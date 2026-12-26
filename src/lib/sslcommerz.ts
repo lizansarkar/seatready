@@ -51,6 +51,7 @@ export interface InitSessionInput {
   customerEmail: string;
   customerPhone: string | null;
   baseUrl: string;
+  callbackPrefix?: string;
 }
 
 export interface InitSessionResult {
@@ -62,16 +63,17 @@ export async function initSslCommerzSession(
   input: InitSessionInput
 ): Promise<InitSessionResult> {
   const { config, baseUrl } = input;
+  const prefix = input.callbackPrefix ?? "/api/payments/sslcommerz";
   const body = new URLSearchParams({
     store_id: config.storeId,
     store_passwd: config.storePasswd,
     total_amount: input.amountBdt.toFixed(2),
     currency: input.currency,
     tran_id: input.tranId,
-    success_url: `${baseUrl}/api/payments/success`,
-    fail_url: `${baseUrl}/api/payments/fail`,
-    cancel_url: `${baseUrl}/api/payments/cancel`,
-    ipn_url: `${baseUrl}/api/payments/ipn`,
+    success_url: `${baseUrl}${prefix}/success`,
+    fail_url: `${baseUrl}${prefix}/fail`,
+    cancel_url: `${baseUrl}${prefix}/cancel`,
+    ipn_url: `${baseUrl}${prefix}/ipn`,
     shipping_method: "NO",
     num_of_item: "1",
     product_name: input.planName,

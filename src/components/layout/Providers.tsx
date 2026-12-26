@@ -14,7 +14,7 @@ export interface ProvidersProps {
  */
 export function Providers({ children, initialLang }: ProvidersProps) {
   return (
-    <SessionProvider>
+    <SessionProvider refetchOnWindowFocus={false} refetchWhenOffline={false}>
       <LanguageProvider initialLang={initialLang}>{children}</LanguageProvider>
     </SessionProvider>
   );

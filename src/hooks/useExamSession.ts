@@ -102,7 +102,10 @@ export function useExamSession(examId: string) {
   const [viewMode, setViewMode] = React.useState<ExamViewMode>("single");
 
   // Authoritative refs for timers and batched sync without stale closures
-  const startedExamIdRef = React.useRef<string | null>(null);
+  const startRequestRef = React.useRef<{
+    examId: string;
+    promise: Promise<{ status: number; body: unknown }>;
+  } | null>(null);
   const attemptIdRef = React.useRef<string | null>(null);
   const answersRef = React.useRef<Record<string, LocalAnswerState>>({});
   const dirtyRef = React.useRef<Set<string>>(new Set());
@@ -252,12 +255,24 @@ export function useExamSession(examId: string) {
     [router]
   );
 
-  // Start or resume attempt on mount
+  // Start or resume attempt on mount (React 19 Strict-Mode safe: reuses in-flight promise, never deadlocks!)
   React.useEffect(() => {
-    if (!examId || startedExamIdRef.current === examId) return;
-    startedExamIdRef.current = examId;
+    if (!examId) return;
 
     let cancelled = false;
+
+    if (!startRequestRef.current || startRequestRef.current.examId !== examId) {
+      const promise = fetch(`/api/exams/${examId}/start`, {
+        method: "POST",
+        cache: "no-store",
+      }).then(async (res) => {
+        const body = await res.json().catch(() => null);
+        return { status: res.status, body };
+      });
+      startRequestRef.current = { examId, promise };
+    }
+
+    const activePromise = startRequestRef.current.promise;
 
     async function startExam() {
       setLoading(true);
@@ -265,22 +280,21 @@ export function useExamSession(examId: string) {
       setErrorCode(null);
 
       try {
-        const res = await fetch(`/api/exams/${examId}/start`, {
-          method: "POST",
-          cache: "no-store",
-        });
+        const { status, body: rawBody } = await activePromise;
 
         if (cancelled) return;
 
-        if (res.status === 401) {
+        if (status === 401) {
+          startRequestRef.current = null;
           setErrorCode("UNAUTHORIZED");
           setError("Please sign in to start this exam.");
           setLoading(false);
           return;
         }
 
-        if (res.status === 403) {
-          const body = (await res.json().catch(() => null)) as ApiErrorResponse | null;
+        if (status === 403) {
+          startRequestRef.current = null;
+          const body = rawBody as ApiErrorResponse | null;
           if (body?.code === "SUBSCRIPTION_REQUIRED") {
             setErrorCode("SUBSCRIPTION_REQUIRED");
             setError(body.error || "An active subscription is required for this exam.");
@@ -292,22 +306,24 @@ export function useExamSession(examId: string) {
           return;
         }
 
-        if (res.status === 404) {
+        if (status === 404) {
+          startRequestRef.current = null;
           setErrorCode("NOT_FOUND");
           setError("Exam not found or not published.");
           setLoading(false);
           return;
         }
 
-        if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as ApiErrorResponse | null;
+        if (status < 200 || status >= 300 || !rawBody) {
+          startRequestRef.current = null;
+          const body = rawBody as ApiErrorResponse | null;
           setErrorCode("UNKNOWN");
           setError(body?.error || "Unable to start exam right now.");
           setLoading(false);
           return;
         }
 
-        const data = (await res.json()) as StartExamResponse;
+        const data = rawBody as StartExamResponse;
 
         if (data.status === "SUBMITTED" || data.status === "AUTO_SUBMITTED") {
           router.replace(`/results/${data.attemptId}`);
@@ -385,6 +401,7 @@ export function useExamSession(examId: string) {
           void flushDirtyAnswers();
         }
       } catch {
+        startRequestRef.current = null;
         if (!cancelled) {
           setErrorCode("UNKNOWN");
           setError("Network error while starting exam. Please retry.");

@@ -31,69 +31,96 @@ export async function POST(
     const userId = session.user.id;
     const isAdmin = session.user.role === "ADMIN";
 
-    // STRICT SECURITY CONTRACT: NEVER select correctOption, explanation*, or examTrap*
-    const exam = await prisma.exam.findFirst({
-      where: {
-        id: examId,
-        ...(isAdmin ? {} : { status: "PUBLISHED" }),
-      },
-      select: {
-        id: true,
-        unitId: true,
-        titleBn: true,
-        titleEn: true,
-        totalQuestions: true,
-        durationMinutes: true,
-        negativeMark: true,
-        passMark: true,
-        isFree: true,
-        unit: {
-          select: {
-            nameBn: true,
-            nameEn: true,
-            universityGroup: true,
-            stream: true,
-          },
+    // Run exam payload, active attempt check, and subscription check IN PARALLEL
+    // (cuts Neon DB round-trip latency by ~2–3×!)
+    const [exam, existingAttempt, hasSub] = await Promise.all([
+      prisma.exam.findFirst({
+        where: {
+          id: examId,
+          ...(isAdmin ? {} : { status: "PUBLISHED" }),
         },
-        examQuestions: {
-          orderBy: { position: "asc" },
-          select: {
-            position: true,
-            question: {
-              select: {
-                id: true,
-                subjectId: true,
-                chapterId: true,
-                questionTextBn: true,
-                questionTextEn: true,
-                optionABn: true,
-                optionAEn: true,
-                optionBBn: true,
-                optionBEn: true,
-                optionCBn: true,
-                optionCEn: true,
-                optionDBn: true,
-                optionDEn: true,
-                sourceYear: true,
-                difficulty: true,
-                subject: {
-                  select: {
-                    nameBn: true,
-                    nameEn: true,
+        select: {
+          id: true,
+          unitId: true,
+          titleBn: true,
+          titleEn: true,
+          totalQuestions: true,
+          durationMinutes: true,
+          negativeMark: true,
+          passMark: true,
+          isFree: true,
+          unit: {
+            select: {
+              nameBn: true,
+              nameEn: true,
+              universityGroup: true,
+              stream: true,
+            },
+          },
+          examQuestions: {
+            orderBy: { position: "asc" },
+            select: {
+              position: true,
+              question: {
+                select: {
+                  id: true,
+                  subjectId: true,
+                  chapterId: true,
+                  questionTextBn: true,
+                  questionTextEn: true,
+                  optionABn: true,
+                  optionAEn: true,
+                  optionBBn: true,
+                  optionBEn: true,
+                  optionCBn: true,
+                  optionCEn: true,
+                  optionDBn: true,
+                  optionDEn: true,
+                  sourceYear: true,
+                  difficulty: true,
+                  subject: {
+                    select: {
+                      nameBn: true,
+                      nameEn: true,
+                    },
                   },
-                },
-                chapter: {
-                  select: {
-                    nameBn: true,
-                    nameEn: true,
+                  chapter: {
+                    select: {
+                      nameBn: true,
+                      nameEn: true,
+                    },
                   },
                 },
               },
             },
           },
         },
-      },
-    });
+      }),
+      prisma.attempt.findFirst({
+        where: {
+          userId,
+          examId,
+          status: "IN_PROGRESS",
+        },
+        orderBy: { startedAt: "desc" },
+        select: {
+          id: true,
+          status: true,
+          startedAt: true,
+          expiresAt: true,
+          pausedAt: true,
+          answers: {
+            select: {
+              questionId: true,
+              selectedOption: true,
+              isFlagged: true,
+              updatedAt: true,
+            },
+          },
+        },
+      }),
+      isAdmin ? Promise.resolve(true) : hasValidSubscription(userId),
+    ]);
 
     if (!exam) {
       return jsonError(404, "Exam not found", "NOT_FOUND");
@@ -120,41 +147,15 @@ export async function POST(
       );
     }
 
-    if (!exam.isFree && !isAdmin) {
-      const hasSub = await hasValidSubscription(userId);
-      if (!hasSub) {
-        return jsonError(
-          403,
-          "Active subscription required",
-          "SUBSCRIPTION_REQUIRED"
-        );
-      }
+    if (!exam.isFree && !hasSub) {
+      return jsonError(
+        403,
+        "Active subscription required",
+        "SUBSCRIPTION_REQUIRED"
+      );
     }
 
     const now = new Date();
-    const existingAttempt = await prisma.attempt.findFirst({
-      where: {
-        userId,
-        examId: exam.id,
-        status: "IN_PROGRESS",
-      },
-      orderBy: { startedAt: "desc" },
-      select: {
-        id: true,
-        status: true,
-        startedAt: true,
-        expiresAt: true,
-        pausedAt: true,
-        answers: {
-          select: {
-            questionId: true,
-            selectedOption: true,
-            isFlagged: true,
-            updatedAt: true,
-          },
-        },
-      },
-    });
 
     let attemptId: string;
     let status: AttemptStatus;

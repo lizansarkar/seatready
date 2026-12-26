@@ -264,16 +264,16 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
       aria-label="SeatReady Helper chat"
     >
       {/* Header */}
-      <header className="flex shrink-0 items-center justify-between bg-[#22C55E] px-4 py-3 text-[#052e16]">
+      <header className="flex shrink-0 items-center justify-between bg-[#16301c] px-4 py-3 text-white">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/95 shadow-sm ring-1 ring-[#14532D]/20">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
             <BookLogo size={22} />
           </div>
           <div className="min-w-0 leading-tight">
-            <h2 className="truncate text-sm font-bold text-[#052e16]">
+            <h2 className="truncate text-sm font-bold text-white">
               SeatReady Helper
             </h2>
-            <p className="truncate text-[11px] font-medium text-[#14532D]">
+            <p className="truncate text-[11px] font-medium text-white/75">
               Bangla &amp; English • Admission Study AI
             </p>
           </div>
@@ -285,7 +285,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
               onClick={clearChat}
               aria-label="Clear chat"
               title="Clear chat"
-              className="rounded-lg p-1.5 text-[#14532D] transition-colors hover:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D]"
+              className="rounded-lg p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -295,7 +295,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
             onClick={onClose}
             aria-label="Close chat"
             title="Close"
-            className="rounded-lg p-1.5 text-[#052e16] transition-colors hover:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D]"
+            className="rounded-lg p-1.5 text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -310,7 +310,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
       >
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-2 text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#DCFCE7] ring-1 ring-[#22C55E]/40">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#eef5f0] ring-1 ring-[#16301c]/15">
               <BookLogo size={26} />
             </div>
             <p className="text-sm font-semibold text-[#0f1410]">
@@ -326,7 +326,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
                   key={prompt}
                   type="button"
                   onClick={() => void sendMessage(prompt)}
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-left text-xs font-medium text-[#0f1410] transition-colors hover:border-[#22C55E] hover:bg-[#F0FDF4]"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-left text-xs font-medium text-[#0f1410] transition-colors hover:border-[#16301c]/40 hover:bg-[#eef5f0]"
                 >
                   {prompt}
                 </button>
@@ -347,7 +347,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
                 <div
                   className={
                     isUser
-                      ? "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-[#22C55E] px-3.5 py-2.5 text-sm font-medium leading-relaxed text-[#052e16] shadow-sm"
+                      ? "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-[#16301c] px-3.5 py-2.5 text-sm font-medium leading-relaxed text-white shadow-sm"
                       : msg.isError
                         ? "max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm leading-relaxed text-red-800"
                         : "max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm bg-gray-100 px-3.5 py-2.5 text-sm leading-relaxed text-[#0f1410]"
@@ -367,9 +367,9 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
         {waitingFirstChunk && (
           <div className="flex justify-start" aria-label="SeatReady Helper is typing">
             <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-3">
-              <span className="chat-typing-dot h-2 w-2 rounded-full bg-[#16A34A]" />
-              <span className="chat-typing-dot h-2 w-2 rounded-full bg-[#16A34A]" />
-              <span className="chat-typing-dot h-2 w-2 rounded-full bg-[#16A34A]" />
+              <span className="chat-typing-dot h-2 w-2 rounded-full bg-[#16301c]" />
+              <span className="chat-typing-dot h-2 w-2 rounded-full bg-[#16301c]" />
+              <span className="chat-typing-dot h-2 w-2 rounded-full bg-[#16301c]" />
             </div>
           </div>
         )}
@@ -391,7 +391,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
               rows={1}
               placeholder="Ask in Bangla or English..."
               aria-label="Message SeatReady Helper"
-              className="block max-h-24 min-h-[42px] w-full resize-none rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-[#0f1410] placeholder:text-gray-400 focus:border-[#22C55E] focus:outline-none focus:ring-2 focus:ring-[#22C55E]/30"
+              className="block max-h-24 min-h-[42px] w-full resize-none rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-[#0f1410] placeholder:text-gray-400 focus:border-[#16301c] focus:outline-none focus:ring-2 focus:ring-[#16301c]/20"
             />
             {input.length > 400 && (
               <span className="pointer-events-none absolute bottom-1 right-2 text-[10px] text-gray-500">
@@ -416,7 +416,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
               disabled={!input.trim() || isLoading}
               aria-label="Send message"
               title="Send"
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#22C55E] text-[#052e16] shadow-sm transition-colors hover:bg-[#16A34A] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D]"
+              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#16301c] text-white shadow-sm transition-colors hover:bg-[#1f4227] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16301c]"
             >
               <Send className="h-4 w-4" />
             </button>

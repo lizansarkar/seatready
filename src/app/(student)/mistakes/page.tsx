@@ -2,12 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Lock,
   RefreshCw,
   Sparkles,
   XCircle,
@@ -54,6 +56,7 @@ function getMistakeOptionText(
 
 export default function MistakesPage() {
   const { data: session } = useSession();
+  const router = useRouter();
   const { lang } = useLanguage();
 
   const [data, setData] = React.useState<MistakesResponse | null>(null);
@@ -65,6 +68,20 @@ export default function MistakesPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [togglingIds, setTogglingIds] = React.useState<Record<string, boolean>>({});
+  const [canUseAi, setCanUseAi] = React.useState<boolean | null>(null);
+
+  React.useEffect(() => {
+    if (session?.user?.role === "ADMIN") {
+      setCanUseAi(true);
+      return;
+    }
+    fetch("/api/user/preferences", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { user?: { hasActiveSubscription?: boolean } } | null) => {
+        setCanUseAi(Boolean(json?.user?.hasActiveSubscription));
+      })
+      .catch(() => setCanUseAi(null));
+  }, [session?.user?.role]);
 
   const [aiDrawerOpen, setAiDrawerOpen] = React.useState(false);
   const [aiTarget, setAiTarget] = React.useState<{
@@ -396,6 +413,10 @@ export default function MistakesPage() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => {
+                                  if (canUseAi === false) {
+                                    router.push("/pricing?from=ai-explain");
+                                    return;
+                                  }
                                   setAiTarget({
                                     questionId: item.questionId,
                                     attemptId: item.attemptId,
@@ -407,10 +428,16 @@ export default function MistakesPage() {
                                   });
                                   setAiDrawerOpen(true);
                                 }}
-                                className="h-8 gap-1 border-brand/30 bg-brand-tint/60 text-xs text-brand hover:bg-brand-tint"
+                                className="h-8 gap-1 border-[#16301c]/30 bg-[#eef5f0] text-xs font-semibold text-[#16301c] hover:bg-[#16301c] hover:text-white"
                               >
-                                <Sparkles className="h-3.5 w-3.5" />
-                                {pickLocalized(lang, "AI কোচ", "Ask AI")}
+                                {canUseAi === false ? (
+                                  <Lock className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Sparkles className="h-3.5 w-3.5" />
+                                )}
+                                {canUseAi === false
+                                  ? pickLocalized(lang, "AI ব্যাখ্যা • ৳৯৯", "AI • ৳99")
+                                  : pickLocalized(lang, "AI কোচ", "Ask AI")}
                               </Button>
 
                               <Button

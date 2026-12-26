@@ -18,7 +18,7 @@ const LazyChatPanel = dynamic(() => import("./ChatPanel"), {
       aria-label="Loading SeatReady Helper"
     >
       <div className="flex flex-col items-center gap-3 text-sm text-[#0f1410]">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#22C55E] shadow">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#16301c] shadow">
           <BookLogo size={26} />
         </div>
         <span className="font-medium">Loading SeatReady Helper...</span>
@@ -57,13 +57,13 @@ export function ChatWidget() {
         </div>
       )}
 
-      {/* Floating 56x56 round bright-green button fixed bottom-right */}
+      {/* Floating 56x56 round deep-green button fixed bottom-right */}
       <button
         type="button"
         onClick={toggleOpen}
         aria-label={isOpen ? "Close SeatReady Helper" : "Open SeatReady Helper"}
         aria-expanded={isOpen}
-        className="fixed bottom-20 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#22C55E] text-[#052e16] shadow-lg ring-1 ring-[#14532D]/15 transition-transform duration-150 hover:scale-105 hover:bg-[#16A34A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] focus-visible:ring-offset-2 active:scale-95 sm:bottom-6 sm:right-6"
+        className="fixed bottom-20 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#16301c] text-white shadow-lg ring-1 ring-white/15 transition-transform duration-150 hover:scale-105 hover:bg-[#1f4227] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16301c] focus-visible:ring-offset-2 active:scale-95 sm:bottom-6 sm:right-6"
       >
         {isOpen ? (
           <X className="h-6 w-6 text-white" strokeWidth={2.5} />

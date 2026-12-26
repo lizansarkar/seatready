@@ -69,6 +69,7 @@ function PricingContent() {
 
   const paymentOutcome = searchParams.get("payment");
   const tranId = searchParams.get("tranId");
+  const fromSource = searchParams.get("from");
 
   const [data, setData] = useState<PlansPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -202,6 +203,25 @@ function PricingContent() {
         </section>
 
         <section className="container max-w-5xl py-10 space-y-6">
+          {/* Prompt banner when redirected from paid AI Explain gate */}
+          {fromSource === "ai-explain" && !data?.activeSubscription && (
+            <div className="flex items-start gap-3 rounded-xl border border-[#16301c]/20 bg-[#eef5f0] p-4 text-[#0f1410]">
+              <Sparkles className="h-5 w-5 text-[#16301c] shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-semibold text-sm">
+                  {lang === "BN"
+                    ? "AI ব্যাখ্যা আনলক করতে মাত্র ৳৯৯/মাসের প্রো পাস নিন"
+                    : "Upgrade to unlock AI explanations starting at ৳99/month"}
+                </p>
+                <p className="text-xs text-[#4b5563]">
+                  {lang === "BN"
+                    ? "পাস নিলেই সকল প্রিমিয়াম মক টেস্ট এবং প্রতিটি প্রশ্নের AI ব্যাখ্যা, শর্টকাট ও পরীক্ষার ফাঁদ সতর্কতা চালু হয়ে যাবে।"
+                    : "Any active pass immediately unlocks premium mocks plus AI explanations, shortcuts, and exam-trap alerts."}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Payment callback outcome banner */}
           {paymentOutcome === "success" && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">

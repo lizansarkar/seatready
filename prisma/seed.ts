@@ -10,6 +10,7 @@ import {
   Stream,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { FIVE_YEAR_QUESTIONS } from "./seed-questions-5y";
 
 // Load .env cleanly for standalone `npx tsx prisma/seed.ts` runs (Node 22+)
 if (!process.env.DATABASE_URL) {
@@ -820,77 +821,183 @@ async function main() {
     `Seeded base catalog: admin=${admin.email}, student=${student.email}, units=3, subjects=${subjectDefs.length}, chapters=${chapterDefs.length}, questions=${questionDefs.length}, freeExam=${freeExam.id}`
   );
 
-  // 7. Sample Paid Published Mock Exam (to test subscription gating)
+  // 7. Seed 45 additional verified 5-year questions (2020-21 to 2024-25) => 60 total
+  for (const q of FIVE_YEAR_QUESTIONS) {
+    await prisma.question.upsert({
+      where: { id: q.id },
+      update: {
+        subjectId: q.subjectId,
+        chapterId: q.chapterId,
+        questionTextBn: q.questionTextBn,
+        questionTextEn: q.questionTextEn,
+        optionABn: q.optionABn,
+        optionAEn: q.optionAEn,
+        optionBBn: q.optionBBn,
+        optionBEn: q.optionBEn,
+        optionCBn: q.optionCBn,
+        optionCEn: q.optionCEn,
+        optionDBn: q.optionDBn,
+        optionDEn: q.optionDEn,
+        correctOption: q.correctOption,
+        explanationBn: q.explanationBn,
+        explanationEn: q.explanationEn,
+        examTrapBn: q.examTrapBn,
+        examTrapEn: q.examTrapEn,
+        sourceYear: q.sourceYear,
+        difficulty: q.difficulty,
+      },
+      create: q,
+    });
+  }
+
+  // Helper to attach ordered question lists idempotently
+  const attachQuestions = async (examId: string, qIds: string[]) => {
+    for (let i = 0; i < qIds.length; i++) {
+      const questionId = qIds[i];
+      const position = i + 1;
+      await prisma.examQuestion.upsert({
+        where: { examId_questionId: { examId, questionId } },
+        update: { position },
+        create: { examId, questionId, position },
+      });
+    }
+  };
+
+  // 8. Paid Full Commerce Mock Exam (20 questions across 5 years)
   const paidExam = await prisma.exam.upsert({
     where: { id: "seed-exam-gst-c-pro-01" },
     update: {
       unitId: gstC.id,
-      titleBn: "GST সি ইউনিট — প্রিমিয়াম পূর্ণাঙ্গ মডেল টেস্ট ০১",
-      titleEn: "GST C Unit — Premium Full Model Test 01",
-      totalQuestions: 10,
-      durationMinutes: 10,
+      titleBn: "GST সি ইউনিট — ৫ বছরের পূর্ণাঙ্গ প্রো মক ০২",
+      titleEn: "GST C Unit — 5-Year Pro Mock 02",
+      totalQuestions: 20,
+      durationMinutes: 20,
       negativeMark: 0.25,
-      passMark: 4.5,
+      passMark: 8.0,
       isFree: false,
       status: ExamStatus.PUBLISHED,
     },
     create: {
       id: "seed-exam-gst-c-pro-01",
       unitId: gstC.id,
-      titleBn: "GST সি ইউনিট — প্রিমিয়াম পূর্ণাঙ্গ মডেল টেস্ট ০১",
-      titleEn: "GST C Unit — Premium Full Model Test 01",
-      totalQuestions: 10,
-      durationMinutes: 10,
+      titleBn: "GST সি ইউনিট — ৫ বছরের পূর্ণাঙ্গ প্রো মক ০২",
+      titleEn: "GST C Unit — 5-Year Pro Mock 02",
+      totalQuestions: 20,
+      durationMinutes: 20,
       negativeMark: 0.25,
-      passMark: 4.5,
+      passMark: 8.0,
       isFree: false,
       status: ExamStatus.PUBLISHED,
     },
   });
 
-  for (let i = 0; i < gstCQuestionIds.length; i++) {
-    const questionId = gstCQuestionIds[i];
-    const position = i + 1;
-    await prisma.examQuestion.upsert({
-      where: {
-        examId_questionId: {
-          examId: paidExam.id,
-          questionId,
-        },
-      },
-      update: { position },
-      create: {
-        examId: paidExam.id,
-        questionId,
-        position,
-      },
-    });
-  }
+  const allGstCIds = [
+    ...gstCQuestionIds,
+    ...FIVE_YEAR_QUESTIONS.filter((q) => q.subjectId.startsWith("seed-sub-gstc-")).map(
+      (q) => q.id
+    ),
+  ];
+  await attachQuestions(paidExam.id, allGstCIds);
 
-  // 8. Phase 4 Active Subscription Plans
+  // 9. DU A Science Mock Exam (20 questions across 5 years)
+  const duAExam = await prisma.exam.upsert({
+    where: { id: "seed-exam-du-a-free-01" },
+    update: {
+      unitId: duA.id,
+      titleBn: "ঢাবি ক ইউনিট — বিজ্ঞান ৫ বছরের মক টেস্ট ০১",
+      titleEn: "DU A Unit — Science 5-Year Mock 01",
+      totalQuestions: 20,
+      durationMinutes: 20,
+      negativeMark: 0.25,
+      passMark: 8.0,
+      isFree: true,
+      status: ExamStatus.PUBLISHED,
+    },
+    create: {
+      id: "seed-exam-du-a-free-01",
+      unitId: duA.id,
+      titleBn: "ঢাবি ক ইউনিট — বিজ্ঞান ৫ বছরের মক টেস্ট ০১",
+      titleEn: "DU A Unit — Science 5-Year Mock 01",
+      totalQuestions: 20,
+      durationMinutes: 20,
+      negativeMark: 0.25,
+      passMark: 8.0,
+      isFree: true,
+      status: ExamStatus.PUBLISHED,
+    },
+  });
+
+  const allDuAIds = [
+    "seed-q-11",
+    "seed-q-12",
+    "seed-q-13",
+    ...FIVE_YEAR_QUESTIONS.filter((q) => q.subjectId.startsWith("seed-sub-dua-")).map(
+      (q) => q.id
+    ),
+  ];
+  await attachQuestions(duAExam.id, allDuAIds);
+
+  // 10. DU B Arts Mock Exam (20 questions across 5 years)
+  const duBExam = await prisma.exam.upsert({
+    where: { id: "seed-exam-du-b-free-01" },
+    update: {
+      unitId: duB.id,
+      titleBn: "ঢাবি খ ইউনিট — মানবিক ৫ বছরের মক টেস্ট ০১",
+      titleEn: "DU B Unit — Arts 5-Year Mock 01",
+      totalQuestions: 20,
+      durationMinutes: 20,
+      negativeMark: 0.25,
+      passMark: 8.0,
+      isFree: true,
+      status: ExamStatus.PUBLISHED,
+    },
+    create: {
+      id: "seed-exam-du-b-free-01",
+      unitId: duB.id,
+      titleBn: "ঢাবি খ ইউনিট — মানবিক ৫ বছরের মক টেস্ট ০১",
+      titleEn: "DU B Unit — Arts 5-Year Mock 01",
+      totalQuestions: 20,
+      durationMinutes: 20,
+      negativeMark: 0.25,
+      passMark: 8.0,
+      isFree: true,
+      status: ExamStatus.PUBLISHED,
+    },
+  });
+
+  const allDuBIds = [
+    "seed-q-14",
+    "seed-q-15",
+    ...FIVE_YEAR_QUESTIONS.filter((q) => q.subjectId.startsWith("seed-sub-dub-")).map(
+      (q) => q.id
+    ),
+  ];
+  await attachQuestions(duBExam.id, allDuBIds);
+
+  // 11. Active Subscription Plans (৳99 Monthly Pass + ৳299 4-Month Season Pass)
   const monthlyPlan = await prisma.plan.upsert({
     where: { slug: "monthly-pass" },
     update: {
-      nameBn: "মাসিক পাস",
-      nameEn: "Monthly Pass",
+      nameBn: "মাসিক প্রো পাস",
+      nameEn: "Monthly Pro Pass",
       descriptionBn:
-        "৩০ দিনের জন্য সকল প্রিমিয়াম মক টেস্ট, ভুলের খাতা, র‍্যাংকিং ও AI স্টাডি কোচ আনলক করুন।",
+        "৩০ দিনের জন্য সকল প্রিমিয়াম মক টেস্ট এবং প্রতিটি প্রশ্নের AI ব্যাখ্যা, শর্টকাট ও পরীক্ষার ফাঁদ সতর্কতা আনলক করুন।",
       descriptionEn:
-        "Unlock all premium timed mocks, Mistake Logbook, national rankings, and AI Study Coach for 30 days.",
-      priceBdt: 199,
+        "Unlock all premium mocks plus AI explanations, shortcuts, and exam-trap warnings for 30 days.",
+      priceBdt: 99,
       durationDays: 30,
       isActive: true,
     },
     create: {
       id: "seed-plan-monthly",
       slug: "monthly-pass",
-      nameBn: "মাসিক পাস",
-      nameEn: "Monthly Pass",
+      nameBn: "মাসিক প্রো পাস",
+      nameEn: "Monthly Pro Pass",
       descriptionBn:
-        "৩০ দিনের জন্য সকল প্রিমিয়াম মক টেস্ট, ভুলের খাতা, র‍্যাংকিং ও AI স্টাডি কোচ আনলক করুন।",
+        "৩০ দিনের জন্য সকল প্রিমিয়াম মক টেস্ট এবং প্রতিটি প্রশ্নের AI ব্যাখ্যা, শর্টকাট ও পরীক্ষার ফাঁদ সতর্কতা আনলক করুন।",
       descriptionEn:
-        "Unlock all premium timed mocks, Mistake Logbook, national rankings, and AI Study Coach for 30 days.",
-      priceBdt: 199,
+        "Unlock all premium mocks plus AI explanations, shortcuts, and exam-trap warnings for 30 days.",
+      priceBdt: 99,
       durationDays: 30,
       isActive: true,
     },
@@ -902,10 +1009,10 @@ async function main() {
       nameBn: "ভর্তি সিজন পাস",
       nameEn: "Admission Season Pass",
       descriptionBn:
-        "১২০ দিনের পূর্ণ ভর্তি প্রস্তুতি — GST, DU, RU, CU, JU ও HSTU-এর সকল ইউনিটের আনলিমিটেড প্রিমিয়াম মক।",
+        "১২০ দিনের পূর্ণ ভর্তি প্রস্তুতি — মাসিক পাসের চেয়ে ৯৭ টাকা সাশ্রয়! সকল ইউনিটের প্রিমিয়াম মক ও AI ব্যাখ্যা।",
       descriptionEn:
-        "120 days of complete admission prep with unlimited premium mocks across GST, DU, RU, CU, JU, and HSTU units.",
-      priceBdt: 499,
+        "120 days of full admission prep — save BDT 97 vs 4 monthly renewals! Unlimited premium mocks & AI explanations.",
+      priceBdt: 299,
       durationDays: 120,
       isActive: true,
     },
@@ -915,17 +1022,17 @@ async function main() {
       nameBn: "ভর্তি সিজন পাস",
       nameEn: "Admission Season Pass",
       descriptionBn:
-        "১২০ দিনের পূর্ণ ভর্তি প্রস্তুতি — GST, DU, RU, CU, JU ও HSTU-এর সকল ইউনিটের আনলিমিটেড প্রিমিয়াম মক।",
+        "১২০ দিনের পূর্ণ ভর্তি প্রস্তুতি — মাসিক পাসের চেয়ে ৯৭ টাকা সাশ্রয়! সকল ইউনিটের প্রিমিয়াম মক ও AI ব্যাখ্যা।",
       descriptionEn:
-        "120 days of complete admission prep with unlimited premium mocks across GST, DU, RU, CU, JU, and HSTU units.",
-      priceBdt: 499,
+        "120 days of full admission prep — save BDT 97 vs 4 monthly renewals! Unlimited premium mocks & AI explanations.",
+      priceBdt: 299,
       durationDays: 120,
       isActive: true,
     },
   });
 
   console.log(
-    `Seeded Phase 4 items: paidExam=${paidExam.id}, plans=[${monthlyPlan.slug}, ${seasonPlan.slug}]`
+    `Seeded 5-year bank & plans: totalQuestions=${questionDefs.length + FIVE_YEAR_QUESTIONS.length}, exams=[freeGstC, proGstC, duA, duB], plans=[${monthlyPlan.slug}:${monthlyPlan.priceBdt}, ${seasonPlan.slug}:${seasonPlan.priceBdt}]`
   );
 }
 

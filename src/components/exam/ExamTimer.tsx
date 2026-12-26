@@ -35,12 +35,12 @@ export function ExamTimer({ remainingSeconds, lang, className }: ExamTimerProps)
       aria-live="off"
       aria-label={`Time remaining ${formattedRaw}`}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-latin text-sm font-bold tabular-nums transition-colors sm:px-3 sm:text-base",
+        "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-latin text-sm font-bold tabular-nums transition-colors sm:px-4 sm:py-2 sm:text-base",
         isCritical
-          ? "border-exam-wrong/40 bg-red-50 text-exam-wrong"
+          ? "border-red-300 bg-red-50 text-[#dc2626]"
           : isWarning
-          ? "border-exam-flagged/40 bg-amber-50 text-exam-flagged"
-          : "border-brand/20 bg-brand-tint text-brand",
+            ? "border-amber-300 bg-amber-50 text-amber-800"
+            : "border-[#16301c]/20 bg-[#eef5f0] text-[#16301c]",
         className
       )}
     >

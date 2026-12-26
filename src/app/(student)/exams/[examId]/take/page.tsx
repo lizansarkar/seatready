@@ -5,24 +5,21 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
+  Check,
   CloudOff,
   Crown,
   Grid3X3,
   Languages,
-  List,
   Loader2,
   Lock,
+  Pause,
   RefreshCw,
-  Send,
-  Square,
 } from "lucide-react";
 
 import { ExamTimer } from "@/components/exam/ExamTimer";
 import { OmrPalette } from "@/components/exam/OmrPalette";
 import { QuestionCard } from "@/components/exam/QuestionCard";
+import { Logo } from "@/components/layout/Logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -41,7 +38,6 @@ import {
   pickLocalized,
 } from "@/types/seatready";
 
-// Fallback inline icon for saved state in case CloudCheck isn't in lucide version
 function SyncPill({
   status,
   lang,
@@ -53,9 +49,9 @@ function SyncPill({
 }) {
   if (status === "syncing") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-brand-muted">
-        <Loader2 className="h-3 w-3 animate-spin text-brand" />
-        <span className="hidden sm:inline">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+        <Loader2 className="h-3 w-3 animate-spin" />
+        <span className="hidden md:inline">
           {pickLocalized(lang, "সেভ হচ্ছে...", "Saving...")}
         </span>
       </span>
@@ -63,10 +59,10 @@ function SyncPill({
   }
   if (status === "offline") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-exam-flagged/30 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-exam-flagged">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
         <CloudOff className="h-3 w-3" />
-        <span className="hidden sm:inline">
-          {pickLocalized(lang, "অফলাইন সেভ", "Offline")}
+        <span className="hidden md:inline">
+          {pickLocalized(lang, "অফলাইনে সংরক্ষিত", "Saved offline")}
         </span>
       </span>
     );
@@ -76,21 +72,19 @@ function SyncPill({
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex items-center gap-1.5 rounded-full border border-exam-wrong/30 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-exam-wrong hover:bg-red-100"
+        className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3 py-1 text-xs font-semibold text-[#dc2626] hover:bg-red-100"
       >
         <RefreshCw className="h-3 w-3" />
-        <span className="hidden sm:inline">
-          {pickLocalized(lang, "পুনরায় চেষ্টা", "Retry sync")}
+        <span className="hidden md:inline">
+          {pickLocalized(lang, "আবার সিঙ্ক", "Retry sync")}
         </span>
       </button>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-exam-correct/25 bg-green-50 px-2.5 py-1 text-[11px] font-medium text-exam-correct">
-      <span className="h-2 w-2 rounded-full bg-exam-correct" />
-      <span className="hidden sm:inline">
-        {pickLocalized(lang, "সংরক্ষিত", "Saved")}
-      </span>
+    <span className="hidden items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 xl:inline-flex">
+      <span className="h-2 w-2 rounded-full bg-[#16301c]" />
+      {pickLocalized(lang, "অটো-সেভ চালু", "Auto-save active")}
     </span>
   );
 }
@@ -107,7 +101,6 @@ export default function TakeExamPage() {
     exam,
     questions,
     answers,
-    resumed,
     remainingSeconds,
     syncStatus,
     isSubmitting,
@@ -127,23 +120,31 @@ export default function TakeExamPage() {
   const [submitDialogOpen, setSubmitDialogOpen] = React.useState(false);
   const questionRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
 
+  // Subject groups with exact 1-based question number ranges (e.g. "হিসাববিজ্ঞান (১-৪)")
   const groupedBySubject = React.useMemo(() => {
     const groups: {
       subjectId: string;
       subjectNameBn: string;
       subjectNameEn: string;
+      startPos: number;
+      endPos: number;
+      firstIndex: number;
       items: { question: ActiveAttemptQuestionDto; index: number }[];
     }[] = [];
 
     questions.forEach((question, index) => {
       const last = groups[groups.length - 1];
       if (last && last.subjectId === question.subjectId) {
+        last.endPos = index + 1;
         last.items.push({ question, index });
       } else {
         groups.push({
           subjectId: question.subjectId,
           subjectNameBn: question.subjectNameBn,
           subjectNameEn: question.subjectNameEn,
+          startPos: index + 1,
+          endPos: index + 1,
+          firstIndex: index,
           items: [{ question, index }],
         });
       }
@@ -151,6 +152,29 @@ export default function TakeExamPage() {
 
     return groups;
   }, [questions]);
+
+  const subjectSummaryLine = React.useMemo(() => {
+    if (!exam) return "";
+    const parts = groupedBySubject.map(
+      (g) =>
+        `${pickLocalized(lang, g.subjectNameBn, g.subjectNameEn)} ${formatBengaliNumber(
+          g.items.length,
+          lang
+        )}`
+    );
+    const totalLabel = `${formatBengaliNumber(questions.length, lang)} MCQ`;
+    const passLabel = `${pickLocalized(lang, "পাস", "Pass")}: ${formatBengaliNumber(
+      exam.passMark,
+      lang
+    )}`;
+    const negLabel = `${pickLocalized(lang, "ভুল", "Wrong")}: -${formatBengaliNumber(
+      exam.negativeMark.toFixed(2),
+      lang
+    )}`;
+    return [parts.join(" + ") + (parts.length ? ` = ${totalLabel}` : totalLabel), passLabel, negLabel].join(
+      " • "
+    );
+  }, [exam, groupedBySubject, questions.length, lang]);
 
   const handleJump = React.useCallback(
     (index: number) => {
@@ -171,23 +195,31 @@ export default function TakeExamPage() {
     [questions, setCurrentIndex, viewMode]
   );
 
-  // Loading state
+  // Branded calm exam-paper loading screen
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-exam-surface p-6 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
-          <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#f8faf8] p-6">
+        <div className="fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-[#eef5f0]">
+          <div className="sr-loading-bar h-full w-1/3 rounded-full bg-[#16301c]" />
         </div>
-        <h2 className="text-lg font-semibold text-brand-ink">
-          {pickLocalized(lang, "পরীক্ষার প্রশ্নপত্র প্রস্তুত হচ্ছে...", "Preparing your exam paper...")}
-        </h2>
-        <p className="mt-1 text-sm text-brand-muted">
-          {pickLocalized(
-            lang,
-            "সার্ভার-সিঙ্কড টাইমার এবং OMR শিট লোড করা হচ্ছে।",
-            "Syncing server timer and loading your OMR sheet."
-          )}
-        </p>
+        <div className="w-full max-w-md rounded-2xl border border-[#e5e7eb] bg-white p-8 text-center shadow-sm">
+          <div className="flex justify-center">
+            <Logo size="lg" />
+          </div>
+          <h2 className="mt-5 text-base font-bold text-[#0f1410]">
+            {pickLocalized(lang, "পরীক্ষার প্রশ্নপত্র প্রস্তুত হচ্ছে...", "Preparing your exam paper...")}
+          </h2>
+          <p className="mt-1 text-xs text-[#4b5563]">
+            {pickLocalized(
+              lang,
+              "সার্ভার-সিঙ্কড টাইমার এবং OMR শিট লোড করা হচ্ছে।",
+              "Syncing server timer and loading your OMR sheet."
+            )}
+          </p>
+          <div className="mx-auto mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-[#eef5f0]">
+            <div className="sr-loading-bar h-full w-1/3 rounded-full bg-[#16301c]" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -196,33 +228,33 @@ export default function TakeExamPage() {
   if (error || !exam) {
     if (errorCode === "SUBSCRIPTION_REQUIRED") {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-exam-surface p-4">
-          <Card className="w-full max-w-md border-brand/20 bg-white text-center shadow-sm">
+        <div className="flex min-h-screen items-center justify-center bg-[#f8faf8] p-4">
+          <Card className="w-full max-w-md border-[#16301c]/20 bg-white text-center shadow-sm">
             <CardContent className="space-y-4 p-8">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-exam-flagged">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#eef5f0] text-[#16301c]">
                 <Lock className="h-7 w-7" />
               </div>
               <div className="space-y-1.5">
-                <h1 className="text-xl font-bold text-brand-ink">
+                <h1 className="text-xl font-bold text-[#0f1410]">
                   {pickLocalized(
                     lang,
                     "প্রিমিয়াম সাবস্ক্রিপশন প্রয়োজন",
                     "Pro Subscription Required"
                   )}
                 </h1>
-                <p className="text-sm text-brand-muted">
+                <p className="text-sm text-[#4b5563]">
                   {pickLocalized(
                     lang,
-                    "এই পূর্ণাঙ্গ মক টেস্টটিতে অংশ নিতে SeatReady প্রো প্ল্যানে আপগ্রেড করুন।",
-                    "Upgrade to SeatReady Pro to unlock this premium admission mock test."
+                    "এই পূর্ণাঙ্গ মক টেস্টটিতে অংশ নিতে মাত্র ৳৯৯/মাসে SeatReady প্রো প্ল্যানে আপগ্রেড করুন।",
+                    "Upgrade to SeatReady Pro (starting at ৳99/month) to unlock this premium mock test."
                   )}
                 </p>
               </div>
               <div className="flex flex-col gap-2 pt-2">
-                <Button asChild className="bg-brand text-white hover:bg-brand-hover">
+                <Button asChild className="bg-[#16301c] text-white hover:bg-[#1f4227]">
                   <Link href="/pricing">
                     <Crown className="h-4 w-4" />
-                    {pickLocalized(lang, "প্ল্যান দেখুন", "View Pricing Plans")}
+                    {pickLocalized(lang, "প্ল্যান দেখুন (৳৯৯ থেকে)", "View Plans (from ৳99)")}
                   </Link>
                 </Button>
                 <Button asChild variant="outline">
@@ -239,21 +271,14 @@ export default function TakeExamPage() {
 
     if (errorCode === "UNAUTHORIZED") {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-exam-surface p-4">
-          <Card className="w-full max-w-md border-border bg-white text-center shadow-sm">
+        <div className="flex min-h-screen items-center justify-center bg-[#f8faf8] p-4">
+          <Card className="w-full max-w-md border-[#e5e7eb] bg-white text-center shadow-sm">
             <CardContent className="space-y-4 p-8">
-              <AlertCircle className="mx-auto h-10 w-10 text-brand" />
-              <h1 className="text-xl font-bold text-brand-ink">
+              <AlertCircle className="mx-auto h-10 w-10 text-[#16301c]" />
+              <h1 className="text-xl font-bold text-[#0f1410]">
                 {pickLocalized(lang, "পরীক্ষা দিতে লগইন করুন", "Sign in to take this exam")}
               </h1>
-              <p className="text-sm text-brand-muted">
-                {pickLocalized(
-                  lang,
-                  "আপনার উত্তর ও র‍্যাংক সংরক্ষণের জন্য লগইন থাকা আবশ্যক।",
-                  "An account is required to track your timer, answers, and merit rank."
-                )}
-              </p>
-              <Button asChild className="w-full bg-brand text-white hover:bg-brand-hover">
+              <Button asChild className="w-full bg-[#16301c] text-white hover:bg-[#1f4227]">
                 <Link href={`/login?callbackUrl=/exams/${examId}/take`}>
                   {pickLocalized(lang, "লগইন করুন", "Sign In")}
                 </Link>
@@ -265,14 +290,14 @@ export default function TakeExamPage() {
     }
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-exam-surface p-4">
-        <Card className="w-full max-w-md border-border bg-white text-center shadow-sm">
+      <div className="flex min-h-screen items-center justify-center bg-[#f8faf8] p-4">
+        <Card className="w-full max-w-md border-[#e5e7eb] bg-white text-center shadow-sm">
           <CardContent className="space-y-4 p-8">
-            <AlertCircle className="mx-auto h-10 w-10 text-exam-wrong" />
-            <h1 className="text-lg font-bold text-brand-ink">
+            <AlertCircle className="mx-auto h-10 w-10 text-[#dc2626]" />
+            <h1 className="text-lg font-bold text-[#0f1410]">
               {pickLocalized(lang, "পরীক্ষা শুরু করা যায়নি", "Could not start exam")}
             </h1>
-            <p className="text-sm text-brand-muted">{error}</p>
+            <p className="text-sm text-[#4b5563]">{error}</p>
             <div className="flex justify-center gap-2">
               <Button asChild variant="outline">
                 <Link href="/exams">
@@ -280,7 +305,7 @@ export default function TakeExamPage() {
                 </Link>
               </Button>
               <Button
-                className="bg-brand text-white hover:bg-brand-hover"
+                className="bg-[#16301c] text-white hover:bg-[#1f4227]"
                 onClick={() => window.location.reload()}
               >
                 <RefreshCw className="h-4 w-4" />
@@ -295,147 +320,134 @@ export default function TakeExamPage() {
 
   const currentQuestion = questions[currentIndex];
   const currentAnswer = currentQuestion ? answers[currentQuestion.id] : undefined;
+  const activeSubjectId = currentQuestion?.subjectId;
 
   return (
-    <div className="flex min-h-screen flex-col bg-exam-surface">
-      {/* Distraction-Free Sticky Exam Header */}
-      <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
-          {/* Left: Back + Title */}
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 shrink-0 text-brand-muted hover:text-brand-ink"
-              title={pickLocalized(lang, "পরীক্ষার তালিকায় ফিরুন", "Back to exams")}
-            >
-              <Link href="/exams">
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-sm font-bold text-brand-ink sm:text-base">
-                  {pickLocalized(lang, exam.titleBn, exam.titleEn)}
-                </h1>
-                {resumed && (
-                  <Badge className="hidden bg-amber-50 text-[10px] text-exam-flagged hover:bg-amber-50 md:inline-flex">
-                    {pickLocalized(lang, "রিজিউমড", "Resumed")}
-                  </Badge>
-                )}
-              </div>
-              <p className="hidden truncate text-[11px] text-brand-muted sm:block">
-                {pickLocalized(lang, exam.unitNameBn, exam.unitNameEn)} ·{" "}
-                {formatBengaliNumber(questions.length, lang)}{" "}
-                {pickLocalized(lang, "প্রশ্ন", "MCQs")} · -
-                {formatBengaliNumber(exam.negativeMark.toFixed(2), lang)}
-              </p>
+    <div className="flex min-h-screen flex-col bg-[#f8faf8]">
+      {/* Reference-Matched Clean Sticky Exam Header */}
+      <header className="sticky top-0 z-30 border-b border-[#e5e7eb] bg-white">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {/* Left: MOCK badge + Title + single-line marks breakdown */}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex shrink-0 items-center rounded-md bg-[#16301c] px-2 py-0.5 font-latin text-[11px] font-bold uppercase tracking-wide text-white">
+                {exam.universityGroup}
+              </span>
+              <h1 className="truncate text-sm font-bold text-[#0f1410] sm:text-base">
+                {pickLocalized(lang, exam.titleBn, exam.titleEn)}
+              </h1>
             </div>
+            <p className="mt-0.5 hidden truncate text-xs text-[#4b5563] sm:block">
+              {subjectSummaryLine}
+            </p>
           </div>
 
-          {/* Right: Controls */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Right: Status Pill + Timer + Language + Pause + Submit */}
+          <div className="flex shrink-0 items-center gap-2">
             <SyncPill status={syncStatus} lang={lang} onRetry={retrySync} />
 
-            {/* View mode toggle */}
-            <div className="hidden items-center rounded-lg border border-border bg-exam-surface p-0.5 md:inline-flex">
+            <ExamTimer remainingSeconds={remainingSeconds} lang={lang} />
+
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="hidden h-9 items-center gap-1 rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-semibold text-[#0f1410] hover:bg-[#eef5f0] sm:inline-flex"
+              aria-label="Toggle language"
+              title={pickLocalized(lang, "ভাষা পরিবর্তন", "Switch language")}
+            >
+              <Languages className="h-3.5 w-3.5 text-[#16301c]" />
+              <span className="font-latin">{lang === "BN" ? "EN" : "BN"}</span>
+            </button>
+
+            <Link
+              href="/exams"
+              className="hidden h-9 items-center gap-1 rounded-xl border border-amber-300/80 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 sm:inline-flex"
+              title={pickLocalized(
+                lang,
+                "উত্তর সংরক্ষিত থাকবে — পরে পুনরায় শুরু করতে পারবেন",
+                "Progress stays saved — you can resume anytime"
+              )}
+            >
+              <Pause className="h-3.5 w-3.5" />
+              {pickLocalized(lang, "বিরতি", "Pause")}
+            </Link>
+
+            <Button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setSubmitDialogOpen(true)}
+              className="hidden h-9 gap-1.5 rounded-xl bg-[#16301c] px-4 text-xs font-bold text-white hover:bg-[#1f4227] sm:inline-flex"
+            >
+              <Check className="h-4 w-4" />
+              {pickLocalized(lang, "পরীক্ষা জমা দিন", "Submit Exam")}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main 2-Column Exam Hall Workspace */}
+      <main className="mx-auto flex w-full max-w-[1360px] flex-1 gap-6 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:pb-10">
+        {/* Left Column: Subject Range Bar + Question Canvas */}
+        <section className="min-w-0 flex-1 space-y-5">
+          {/* Subject Range Bar + View Mode Toggle (matches reference screenshot!) */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-2.5 shadow-sm md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              {groupedBySubject.map((g) => {
+                const isActive = g.subjectId === activeSubjectId;
+                const rangeLabel = `${formatBengaliNumber(g.startPos, lang)}-${formatBengaliNumber(
+                  g.endPos,
+                  lang
+                )}`;
+                return (
+                  <button
+                    key={g.subjectId}
+                    type="button"
+                    onClick={() => handleJump(g.firstIndex)}
+                    className={cn(
+                      "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                      isActive
+                        ? "border-[#16301c]/35 bg-[#eef5f0] text-[#16301c]"
+                        : "border-gray-200 bg-white text-[#4b5563] hover:border-[#16301c]/30 hover:text-[#16301c]"
+                    )}
+                  >
+                    {pickLocalized(lang, g.subjectNameBn, g.subjectNameEn)}{" "}
+                    <span className="tabular-nums opacity-80">({rangeLabel})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="inline-flex shrink-0 self-start rounded-xl border border-gray-200 bg-gray-50 p-0.5 md:self-auto">
               <button
                 type="button"
                 onClick={() => setViewMode("single")}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                   viewMode === "single"
-                    ? "bg-white text-brand shadow-sm"
-                    : "text-brand-muted hover:text-brand-ink"
+                    ? "bg-white text-[#0f1410] shadow-sm"
+                    : "text-[#4b5563] hover:text-[#0f1410]"
                 )}
               >
-                <Square className="h-3 w-3" />
-                {pickLocalized(lang, "একক", "Single")}
+                {pickLocalized(lang, "১টি করে", "Single")}
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                   viewMode === "list"
-                    ? "bg-white text-brand shadow-sm"
-                    : "text-brand-muted hover:text-brand-ink"
+                    ? "bg-white text-[#0f1410] shadow-sm"
+                    : "text-[#4b5563] hover:text-[#0f1410]"
                 )}
               >
-                <List className="h-3 w-3" />
-                {pickLocalized(lang, "তালিকা", "List")}
+                {pickLocalized(lang, "বিষয় অনুযায়ী সব", "All by Subject")}
               </button>
             </div>
-
-            {/* Instant BN/EN Switcher */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={toggleLanguage}
-              className="h-9 gap-1 px-2.5 text-xs font-semibold"
-              aria-label="Toggle language"
-            >
-              <Languages className="h-3.5 w-3.5 text-brand" />
-              <span className="font-latin">{lang === "BN" ? "EN" : "BN"}</span>
-            </Button>
-
-            {/* Server-Synced Countdown Timer */}
-            <ExamTimer remainingSeconds={remainingSeconds} lang={lang} />
-
-            {/* Submit CTA */}
-            <Button
-              type="button"
-              size="sm"
-              disabled={isSubmitting}
-              onClick={() => setSubmitDialogOpen(true)}
-              className="hidden h-9 bg-brand px-3.5 text-xs font-semibold text-white hover:bg-brand-hover sm:inline-flex"
-            >
-              <Send className="h-3.5 w-3.5" />
-              {pickLocalized(lang, "জমা দিন", "Submit")}
-            </Button>
           </div>
-        </div>
 
-        {/* Mobile Secondary Toolbar */}
-        <div className="flex items-center justify-between border-t border-border/70 bg-exam-surface/70 px-3 py-1.5 text-xs md:hidden">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("single")}
-              className={cn(
-                "rounded-md px-2.5 py-1 font-medium",
-                viewMode === "single" ? "bg-brand text-white" : "text-brand-muted"
-              )}
-            >
-              {pickLocalized(lang, "একক প্রশ্ন", "Single")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={cn(
-                "rounded-md px-2.5 py-1 font-medium",
-                viewMode === "list" ? "bg-brand text-white" : "text-brand-muted"
-              )}
-            >
-              {pickLocalized(lang, "সকল প্রশ্ন", "Subject List")}
-            </button>
-          </div>
-          <span className="font-latin font-semibold tabular-nums text-brand">
-            {formatBengaliNumber(counts.answered, lang)}/
-            {formatBengaliNumber(counts.total, lang)}
-          </span>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-3 py-5 pb-24 sm:px-5 lg:pb-8">
-        {/* Question Canvas */}
-        <section className="min-w-0 flex-1 space-y-5">
           {questions.length === 0 ? (
-            <Card className="border-border bg-white p-10 text-center">
-              <p className="text-sm text-brand-muted">
+            <Card className="border-[#e5e7eb] bg-white p-10 text-center">
+              <p className="text-sm text-[#4b5563]">
                 {pickLocalized(
                   lang,
                   "এই পরীক্ষায় এখনো কোনো প্রশ্ন যোগ করা হয়নি।",
@@ -444,75 +456,34 @@ export default function TakeExamPage() {
               </p>
             </Card>
           ) : viewMode === "single" && currentQuestion ? (
-            <>
-              <QuestionCard
-                question={currentQuestion}
-                questionNumber={currentIndex + 1}
-                totalQuestions={questions.length}
-                selectedOption={currentAnswer?.selectedOption ?? null}
-                isFlagged={Boolean(currentAnswer?.isFlagged)}
-                lang={lang}
-                onSelect={selectOption}
-                onClear={clearOption}
-                onToggleFlag={toggleFlag}
-                onPrev={() => handleJump(currentIndex - 1)}
-                onNext={() => handleJump(currentIndex + 1)}
-                enableKeyboardShortcuts
-              />
-
-              {/* Single-Mode Navigation Bar */}
-              <div className="flex items-center justify-between gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleJump(currentIndex - 1)}
-                  disabled={currentIndex === 0}
-                  className="h-10 gap-1.5"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  {pickLocalized(lang, "পূর্ববর্তী", "Previous")}
-                </Button>
-
-                <span className="hidden text-xs font-medium text-brand-muted sm:inline">
-                  {pickLocalized(lang, "প্রশ্ন", "Question")}{" "}
-                  <strong className="font-latin text-brand-ink">
-                    {formatBengaliNumber(currentIndex + 1, lang)}
-                  </strong>{" "}
-                  / {formatBengaliNumber(questions.length, lang)}
-                </span>
-
-                {currentIndex < questions.length - 1 ? (
-                  <Button
-                    type="button"
-                    onClick={() => handleJump(currentIndex + 1)}
-                    className="h-10 gap-1.5 bg-brand text-white hover:bg-brand-hover"
-                  >
-                    {pickLocalized(lang, "পরবর্তী", "Next")}
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    onClick={() => setSubmitDialogOpen(true)}
-                    disabled={isSubmitting}
-                    className="h-10 gap-1.5 bg-brand text-white hover:bg-brand-hover"
-                  >
-                    <Send className="h-4 w-4" />
-                    {pickLocalized(lang, "জমা দিন", "Review & Submit")}
-                  </Button>
-                )}
-              </div>
-            </>
+            <QuestionCard
+              question={currentQuestion}
+              questionNumber={currentIndex + 1}
+              totalQuestions={questions.length}
+              selectedOption={currentAnswer?.selectedOption ?? null}
+              isFlagged={Boolean(currentAnswer?.isFlagged)}
+              lang={lang}
+              onSelect={selectOption}
+              onClear={clearOption}
+              onToggleFlag={toggleFlag}
+              onPrev={() => handleJump(currentIndex - 1)}
+              onNext={() => handleJump(currentIndex + 1)}
+              onSubmit={() => setSubmitDialogOpen(true)}
+              isFirst={currentIndex === 0}
+              isLast={currentIndex === questions.length - 1}
+              enableKeyboardShortcuts
+            />
           ) : (
-            /* Subject List Mode */
             <div className="space-y-8">
               {groupedBySubject.map((group) => (
-                <div key={group.subjectId} className="space-y-3">
-                  <div className="sticky top-[6.25rem] z-10 flex items-center justify-between rounded-lg border border-brand/20 bg-brand-tint/95 px-4 py-2 backdrop-blur-sm md:top-[4.5rem]">
-                    <h2 className="text-sm font-bold text-brand">
-                      {pickLocalized(lang, group.subjectNameBn, group.subjectNameEn)}
+                <div key={group.subjectId} className="space-y-4">
+                  <div className="flex items-center justify-between rounded-xl border border-[#16301c]/20 bg-[#eef5f0] px-4 py-2.5">
+                    <h2 className="text-sm font-bold text-[#16301c]">
+                      {pickLocalized(lang, group.subjectNameBn, group.subjectNameEn)}{" "}
+                      ({formatBengaliNumber(group.startPos, lang)}–
+                      {formatBengaliNumber(group.endPos, lang)})
                     </h2>
-                    <Badge variant="outline" className="border-brand/30 bg-white text-[11px] text-brand">
+                    <Badge variant="outline" className="border-[#16301c]/25 bg-white text-[11px] text-[#16301c]">
                       {formatBengaliNumber(group.items.length, lang)}{" "}
                       {pickLocalized(lang, "প্রশ্ন", "MCQs")}
                     </Badge>
@@ -546,26 +517,13 @@ export default function TakeExamPage() {
                   </div>
                 </div>
               ))}
-
-              <div className="flex justify-center pt-2">
-                <Button
-                  type="button"
-                  size="lg"
-                  disabled={isSubmitting}
-                  onClick={() => setSubmitDialogOpen(true)}
-                  className="bg-brand px-8 text-white hover:bg-brand-hover"
-                >
-                  <Send className="h-4 w-4" />
-                  {pickLocalized(lang, "পরীক্ষা জমা দিন", "Submit Exam")}
-                </Button>
-              </div>
             </div>
           )}
         </section>
 
-        {/* Desktop Sticky OMR Sidebar */}
-        <aside className="hidden w-80 shrink-0 lg:block">
-          <div className="sticky top-20 rounded-xl border border-border bg-white p-4 shadow-sm">
+        {/* Right Sticky OMR Sheet Palette (exact reference width & spacing) */}
+        <aside className="hidden w-[336px] shrink-0 lg:block">
+          <div className="sticky top-[88px] rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
             <OmrPalette
               questions={questions}
               answers={answers}
@@ -583,18 +541,18 @@ export default function TakeExamPage() {
       </main>
 
       {/* Mobile Bottom Action Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 px-3 py-2.5 backdrop-blur-sm lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e5e7eb] bg-white px-3 py-2.5 shadow-sm lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setMobileOmrOpen(true)}
-            className="flex-1 gap-1.5"
+            className="flex-1 gap-1.5 rounded-xl"
           >
-            <Grid3X3 className="h-4 w-4 text-brand" />
-            <span>{pickLocalized(lang, "OMR শিট", "OMR Sheet")}</span>
-            <Badge className="ml-1 bg-brand-tint px-1.5 py-0 font-latin text-[11px] text-brand hover:bg-brand-tint">
+            <Grid3X3 className="h-4 w-4 text-[#16301c]" />
+            <span>{pickLocalized(lang, "OMR প্যালেট", "OMR Sheet")}</span>
+            <Badge className="ml-1 bg-[#eef5f0] px-1.5 py-0 font-latin text-[11px] text-[#16301c] hover:bg-[#eef5f0]">
               {formatBengaliNumber(counts.answered, lang)}/
               {formatBengaliNumber(counts.total, lang)}
             </Badge>
@@ -604,9 +562,9 @@ export default function TakeExamPage() {
             size="sm"
             disabled={isSubmitting}
             onClick={() => setSubmitDialogOpen(true)}
-            className="bg-brand px-5 text-white hover:bg-brand-hover"
+            className="rounded-xl bg-[#16301c] px-5 text-white hover:bg-[#1f4227]"
           >
-            <Send className="h-4 w-4" />
+            <Check className="h-4 w-4" />
             {pickLocalized(lang, "জমা দিন", "Submit")}
           </Button>
         </div>
@@ -616,7 +574,7 @@ export default function TakeExamPage() {
       <Sheet open={mobileOmrOpen} onOpenChange={setMobileOmrOpen}>
         <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto bg-white p-5">
           <SheetHeader className="sr-only">
-            <SheetTitle>{pickLocalized(lang, "OMR উত্তরপত্র", "OMR Sheet")}</SheetTitle>
+            <SheetTitle>{pickLocalized(lang, "OMR শিট প্যালেট", "OMR Sheet Palette")}</SheetTitle>
           </SheetHeader>
           <OmrPalette
             questions={questions}
@@ -639,10 +597,13 @@ export default function TakeExamPage() {
               setSubmitDialogOpen(true);
             }}
             disabled={isSubmitting}
-            className="mt-4 h-10 w-full bg-brand text-white hover:bg-brand-hover"
+            className="mt-4 h-11 w-full rounded-xl bg-[#16301c] text-white hover:bg-[#1f4227]"
           >
-            <Send className="h-4 w-4" />
-            {pickLocalized(lang, "পরীক্ষা জমা দিন", "Submit Exam")}
+            {pickLocalized(
+              lang,
+              "চূড়ান্ত সাবমিট ও রেজাল্ট বিশ্লেষণ",
+              "Final Submit & View Results"
+            )}
           </Button>
         </SheetContent>
       </Sheet>

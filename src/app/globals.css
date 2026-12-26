@@ -243,14 +243,40 @@
   margin-left: 2px;
   vertical-align: -2px;
   border-radius: 1px;
-  background-color: #16a34a;
+  background-color: #16301c;
   animation: chat-cursor-blink 0.9s steps(1) infinite;
+}
+
+.hero-typing-cursor {
+  display: inline-block;
+  width: 3px;
+  height: 0.88em;
+  margin-left: 4px;
+  vertical-align: -0.08em;
+  border-radius: 1px;
+  background-color: #16301c;
+  animation: chat-cursor-blink 0.9s steps(1) infinite;
+}
+
+@keyframes seatready-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.sr-loading-bar {
+  animation: seatready-shimmer 1.25s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .chat-panel-enter,
   .chat-typing-dot,
-  .chat-stream-cursor {
+  .chat-stream-cursor,
+  .hero-typing-cursor,
+  .sr-loading-bar {
     animation: none;
   }
 }

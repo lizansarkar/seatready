@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  Lock,
   RefreshCw,
   RotateCcw,
   SkipForward,
@@ -55,6 +56,7 @@ function optionText(q: ReviewedQuestionDto, opt: OptionKey, lang: Language): str
 
 export default function ResultDetailPage() {
   const params = useParams<{ attemptId: string }>();
+  const router = useRouter();
   const attemptId = params?.attemptId ?? "";
   const { data: session } = useSession();
   const { lang } = useLanguage();
@@ -63,6 +65,7 @@ export default function ResultDetailPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [filter, setFilter] = React.useState<FilterTab>("wrong");
+  const [canUseAi, setCanUseAi] = React.useState<boolean | null>(null);
 
   const [aiDrawerOpen, setAiDrawerOpen] = React.useState(false);
   const [aiTarget, setAiTarget] = React.useState<{
@@ -103,6 +106,19 @@ export default function ResultDetailPage() {
     void loadResult();
   }, [loadResult]);
 
+  React.useEffect(() => {
+    if (session?.user?.role === "ADMIN") {
+      setCanUseAi(true);
+      return;
+    }
+    fetch("/api/user/preferences", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { user?: { hasActiveSubscription?: boolean } } | null) => {
+        setCanUseAi(Boolean(data?.user?.hasActiveSubscription));
+      })
+      .catch(() => setCanUseAi(null));
+  }, [session?.user?.role]);
+
   const filteredQuestions = React.useMemo(() => {
     if (!result) return [];
     return result.questions.filter((q) => {
@@ -114,6 +130,10 @@ export default function ResultDetailPage() {
   }, [result, filter]);
 
   const openAiCoach = (q: ReviewedQuestionDto) => {
+    if (canUseAi === false) {
+      router.push("/pricing?from=ai-explain");
+      return;
+    }
     setAiTarget({
       questionId: q.id,
       snippet: pickLocalized(lang, q.questionTextBn, q.questionTextEn),
@@ -286,6 +306,11 @@ export default function ResultDetailPage() {
                                 {pickLocalized(lang, q.chapterNameBn, q.chapterNameEn)}
                               </Badge>
                             )}
+                            {q.sourceYear && (
+                              <Badge variant="outline" className="font-latin text-[10px] text-[#16301c] border-[#16301c]/20 bg-[#eef5f0]">
+                                {q.sourceYear}
+                              </Badge>
+                            )}
                           </div>
 
                           <div className="flex items-center gap-2">
@@ -312,10 +337,16 @@ export default function ResultDetailPage() {
                               size="sm"
                               variant="outline"
                               onClick={() => openAiCoach(q)}
-                              className="h-7 gap-1 border-brand/30 bg-brand-tint/60 px-2.5 text-[11px] font-semibold text-brand hover:bg-brand-tint"
+                              className="h-7 gap-1 border-[#16301c]/30 bg-[#eef5f0] px-2.5 text-[11px] font-semibold text-[#16301c] hover:bg-[#16301c] hover:text-white"
                             >
-                              <Sparkles className="h-3 w-3" />
-                              {pickLocalized(lang, "AI ব্যাখ্যা", "Ask SeatReady AI")}
+                              {canUseAi === false ? (
+                                <Lock className="h-3 w-3" />
+                              ) : (
+                                <Sparkles className="h-3 w-3" />
+                              )}
+                              {canUseAi === false
+                                ? pickLocalized(lang, "AI ব্যাখ্যা • ৳৯৯", "AI Explain • ৳99")
+                                : pickLocalized(lang, "AI ব্যাখ্যা", "Ask SeatReady AI")}
                             </Button>
                           </div>
                         </CardHeader>

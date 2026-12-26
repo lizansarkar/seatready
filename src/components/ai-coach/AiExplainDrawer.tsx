@@ -1,10 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  Crown,
   Lightbulb,
   Loader2,
+  Lock,
   Send,
   Sparkles,
   Zap,
@@ -53,6 +56,7 @@ export function AiExplainDrawer({
   const [messages, setMessages] = React.useState<AiMessage[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [notConfigured, setNotConfigured] = React.useState(false);
+  const [subscriptionRequired, setSubscriptionRequired] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [followUp, setFollowUp] = React.useState("");
 
@@ -65,6 +69,7 @@ export function AiExplainDrawer({
       setLoading(true);
       setError(null);
       setNotConfigured(false);
+      setSubscriptionRequired(false);
 
       try {
         const res = await fetch("/api/ai/explain", {
@@ -77,6 +82,14 @@ export function AiExplainDrawer({
             language: lang,
           }),
         });
+
+        if (res.status === 403) {
+          const body = (await res.json().catch(() => null)) as ApiErrorResponse | null;
+          if (body?.code === "SUBSCRIPTION_REQUIRED") {
+            setSubscriptionRequired(true);
+            return;
+          }
+        }
 
         if (res.status === 503) {
           const body = (await res.json().catch(() => null)) as ApiErrorResponse | null;
@@ -142,6 +155,7 @@ export function AiExplainDrawer({
       setFollowUp("");
       setError(null);
       setNotConfigured(false);
+      setSubscriptionRequired(false);
       void requestExplanation();
     }
   }, [open, questionId, attemptId, requestExplanation]);
@@ -191,6 +205,51 @@ export function AiExplainDrawer({
               {questionSnippet}
             </p>
           </div>
+
+          {/* 403 Paid Plan Required Card (৳99/month) */}
+          {subscriptionRequired && (
+            <div className="rounded-2xl border border-[#16301c]/20 bg-[#eef5f0] p-5 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#16301c] text-white shadow-sm">
+                <Lock className="h-5 w-5" />
+              </div>
+              <h3 className="text-base font-bold text-[#0f1410]">
+                {pickLocalized(
+                  lang,
+                  "AI ব্যাখ্যা দেখতে প্রো প্ল্যান প্রয়োজন",
+                  "AI Explanations are a Pro Feature"
+                )}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#4b5563]">
+                {pickLocalized(
+                  lang,
+                  "প্রতিটি ভুল উত্তরের সহজ বাংলা/ইংরেজি ব্যাখ্যা, শর্টকাট ট্রিক ও পরীক্ষার ফাঁদ সতর্কতা আনলক করুন মাত্র ৳৯৯/মাসে।",
+                  "Unlock step-by-step BN/EN explanations, shortcut tricks, and exam-trap alerts starting at just ৳99/month."
+                )}
+              </p>
+              <div className="mt-4 flex flex-col gap-2">
+                <Button
+                  asChild
+                  className="h-10 w-full rounded-xl bg-[#16301c] font-bold text-white hover:bg-[#1f4227]"
+                >
+                  <Link href="/pricing?from=ai-explain">
+                    <Crown className="h-4 w-4" />
+                    {pickLocalized(
+                      lang,
+                      "৳৯৯/মাস প্ল্যান আনলক করুন",
+                      "Unlock Pro — ৳99 / Month"
+                    )}
+                  </Link>
+                </Button>
+                <p className="text-[11px] text-[#4b5563]">
+                  {pickLocalized(
+                    lang,
+                    "প্রশ্নের সাথে থাকা মূল লিখিত ব্যাখ্যাটি আপনি বিনামূল্যেই দেখতে পারবেন।",
+                    "You can still view the written explanation on the question card for free."
+                  )}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* 503 Not Configured Banner */}
           {notConfigured && (
@@ -306,7 +365,7 @@ export function AiExplainDrawer({
             <Input
               value={followUp}
               onChange={(e) => setFollowUp(e.target.value)}
-              disabled={loading || notConfigured}
+              disabled={loading || notConfigured || subscriptionRequired}
               placeholder={pickLocalized(
                 lang,
                 "বাংলা বা ইংরেজিতে আরও প্রশ্ন করুন...",
@@ -317,7 +376,7 @@ export function AiExplainDrawer({
             <Button
               type="submit"
               size="icon"
-              disabled={loading || notConfigured || !followUp.trim()}
+              disabled={loading || notConfigured || subscriptionRequired || !followUp.trim()}
               className="h-10 w-10 shrink-0 bg-brand text-white hover:bg-brand-hover"
               aria-label={pickLocalized(lang, "প্রশ্ন পাঠান", "Send follow-up")}
             >

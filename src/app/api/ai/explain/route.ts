@@ -10,6 +10,7 @@ import {
   checkAiRateLimit,
   generateQuestionExplanation,
 } from "@/lib/gemini";
+import { hasValidSubscription } from "@/lib/scoring";
 import { aiExplainSchema } from "@/lib/validations/exam";
 import { pickLocalized, type AiExplainResponse, type OptionKey } from "@/types/seatready";
 
@@ -18,6 +19,18 @@ export async function POST(req: Request) {
     const session = await requireSession();
     const userId = session.user.id;
     const isAdmin = session.user.role === "ADMIN";
+
+    // Paid-only AI explanation gate: never burn Gemini tokens for unpaid users
+    if (!isAdmin) {
+      const hasSub = await hasValidSubscription(userId);
+      if (!hasSub) {
+        return jsonError(
+          403,
+          "AI explanations are a paid feature. Upgrade to the ৳99/month Pro pass to unlock.",
+          "SUBSCRIPTION_REQUIRED"
+        );
+      }
+    }
 
     const rate = checkAiRateLimit(userId);
     if (!rate.allowed) {

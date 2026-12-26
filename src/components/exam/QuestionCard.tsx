@@ -1,11 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Eraser, Flag } from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { ArrowLeft, ArrowRight, Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   type ActiveAttemptQuestionDto,
@@ -16,6 +12,13 @@ import {
 } from "@/types/seatready";
 
 const OPTIONS: OptionKey[] = ["A", "B", "C", "D"];
+
+const OPTION_LABELS_BN: Record<OptionKey, string> = {
+  A: "ক",
+  B: "খ",
+  C: "গ",
+  D: "ঘ",
+};
 
 interface QuestionCardProps {
   question: ActiveAttemptQuestionDto;
@@ -29,6 +32,9 @@ interface QuestionCardProps {
   onToggleFlag: (questionId: string) => void;
   onPrev?: () => void;
   onNext?: () => void;
+  onSubmit?: () => void;
+  isFirst?: boolean;
+  isLast?: boolean;
   enableKeyboardShortcuts?: boolean;
   compact?: boolean;
 }
@@ -62,6 +68,9 @@ export function QuestionCard({
   onToggleFlag,
   onPrev,
   onNext,
+  onSubmit,
+  isFirst = false,
+  isLast = false,
   enableKeyboardShortcuts = false,
   compact = false,
 }: QuestionCardProps) {
@@ -125,128 +134,190 @@ export function QuestionCard({
       : null;
 
   return (
-    <Card
+    <article
       className={cn(
-        "border-border bg-white shadow-sm",
-        isFlagged && "border-exam-flagged/50"
+        "rounded-2xl border bg-white shadow-sm transition-colors",
+        isFlagged ? "border-amber-300" : "border-[#e5e7eb]",
+        compact ? "p-4 sm:p-5" : "p-5 sm:p-7"
       )}
     >
-      <CardHeader
-        className={cn(
-          "flex flex-col gap-3 border-b border-border/80 sm:flex-row sm:items-start sm:justify-between",
-          compact ? "p-4 pb-3" : "p-5 pb-4"
-        )}
-      >
+      {/* Top Metadata Row: Question Pill + Subject + Chapter | Right: Source Origin Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-7 items-center rounded-md bg-brand px-2.5 font-latin text-xs font-bold tabular-nums text-white">
+          <span className="inline-flex h-7 items-center rounded-full bg-[#16301c] px-3 text-xs font-bold tabular-nums text-white">
             {pickLocalized(lang, "প্রশ্ন", "Q")}{" "}
             {formatBengaliNumber(questionNumber, lang)}
             {!compact && (
-              <span className="ml-1 font-normal opacity-75">
+              <span className="ml-1 font-medium text-white/80">
                 / {formatBengaliNumber(totalQuestions, lang)}
               </span>
             )}
           </span>
-          <Badge className="bg-brand-tint text-[11px] font-medium text-brand hover:bg-brand-tint">
+          <span className="inline-flex h-7 items-center rounded-full border border-[#16301c]/15 bg-[#eef5f0] px-3 text-xs font-semibold text-[#16301c]">
             {subjectName}
-          </Badge>
+          </span>
           {chapterName && (
-            <Badge variant="outline" className="text-[11px] font-normal text-brand-muted">
+            <span className="inline-flex h-7 items-center rounded-full border border-gray-200 bg-gray-50 px-3 text-xs font-medium text-[#4b5563]">
               {chapterName}
-            </Badge>
-          )}
-          {question.sourceYear && (
-            <Badge variant="outline" className="font-latin text-[11px] text-brand-muted">
-              {question.sourceYear}
-            </Badge>
+            </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
+        {/* Exact Question Source Badge (matches reference image top-right pill) */}
+        {question.sourceYear && (
+          <span
+            className="inline-flex h-7 items-center rounded-full border border-[#16301c]/15 bg-[#eef5f0] px-3 font-latin text-xs font-semibold text-[#16301c]"
+            title={pickLocalized(lang, "প্রশ্নের উৎস", "Question source")}
+          >
+            {question.sourceYear}
+          </span>
+        )}
+      </div>
+
+      {/* Question Stem */}
+      <h2 className="mt-5 whitespace-pre-line text-[1.0625rem] font-semibold leading-[1.68] text-[#0f1410] sm:text-[1.18rem]">
+        {stem}
+      </h2>
+
+      {/* Vertical Full-Width Option Cards (matches reference screenshot cleanly) */}
+      <div className="mt-6 space-y-3" role="radiogroup">
+        {OPTIONS.map((opt) => {
+          const isSelected = selectedOption === opt;
+          const text = getOptionText(question, opt, lang);
+          const displayKey = lang === "BN" ? OPTION_LABELS_BN[opt] : opt;
+
+          return (
+            <button
+              key={opt}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => onSelect(question.id, opt)}
+              className={cn(
+                "group flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16301c] focus-visible:ring-offset-1",
+                isSelected
+                  ? "border-[#16301c] bg-[#eef5f0] text-[#0f1410] shadow-sm"
+                  : "border-[#e5e7eb] bg-white text-[#0f1410] hover:border-[#16301c]/40 hover:bg-[#f8faf8]"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors",
+                  isSelected
+                    ? "border-[#16301c] bg-[#16301c] text-white"
+                    : "border-gray-300 bg-white text-[#4b5563] group-hover:border-[#16301c]/50 group-hover:text-[#16301c]"
+                )}
+              >
+                {displayKey}
+              </span>
+              <span className="flex-1 text-[0.95rem] font-medium leading-snug sm:text-base">
+                {text}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Bottom Action Bar inside Card (matches reference screenshot) */}
+      {!compact ? (
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-2.5 border-t border-gray-100 pt-5">
+          {/* Left: Previous */}
+          <button
             type="button"
-            variant="outline"
-            size="sm"
+            onClick={onPrev}
+            disabled={isFirst || !onPrev}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm font-medium text-[#4b5563] transition-colors hover:border-[#16301c]/30 hover:bg-[#eef5f0] hover:text-[#16301c] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {pickLocalized(lang, "পূর্ববর্তী", "Previous")}
+          </button>
+
+          {/* Center: Review Later + Clear/Skip */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleFlag(question.id)}
+              aria-pressed={isFlagged}
+              className={cn(
+                "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition-colors",
+                isFlagged
+                  ? "border-amber-400 bg-amber-100 text-amber-900"
+                  : "border-amber-300/80 bg-amber-50 text-amber-800 hover:bg-amber-100"
+              )}
+            >
+              <Star
+                className={cn("h-4 w-4", isFlagged && "fill-amber-600 text-amber-600")}
+                aria-hidden="true"
+              />
+              {isFlagged
+                ? pickLocalized(lang, "চিহ্নিত", "Flagged")
+                : pickLocalized(lang, "পরে দেখব", "Review later")}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onClear(question.id)}
+              disabled={!selectedOption}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              {pickLocalized(lang, "মুছুন (স্কিপ)", "Clear")}
+            </button>
+          </div>
+
+          {/* Right: Next or Submit */}
+          {isLast && onSubmit ? (
+            <button
+              type="button"
+              onClick={onSubmit}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16301c] px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#1f4227]"
+            >
+              {pickLocalized(lang, "জমা দিন", "Review & Submit")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onNext}
+              disabled={!onNext}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16301c] px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#1f4227] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {pickLocalized(lang, "পরবর্তী", "Next")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-3">
+          <button
+            type="button"
             onClick={() => onToggleFlag(question.id)}
             aria-pressed={isFlagged}
             className={cn(
-              "h-8 gap-1.5 text-xs",
+              "inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors",
               isFlagged
-                ? "border-exam-flagged bg-amber-50 text-exam-flagged hover:bg-amber-100"
-                : "text-brand-muted hover:text-brand-ink"
+                ? "border-amber-400 bg-amber-100 text-amber-900"
+                : "border-amber-300/80 bg-amber-50 text-amber-800 hover:bg-amber-100"
             )}
           >
-            <Flag className={cn("h-3.5 w-3.5", isFlagged && "fill-exam-flagged")} />
-            {isFlagged
-              ? pickLocalized(lang, "চিহ্নিত", "Flagged")
-              : pickLocalized(lang, "রিভিউ চিহ্ন", "Flag")}
-          </Button>
+            <Star
+              className={cn("h-3.5 w-3.5", isFlagged && "fill-amber-600 text-amber-600")}
+              aria-hidden="true"
+            />
+            {pickLocalized(lang, "পরে দেখব", "Flag")}
+          </button>
           {selectedOption && (
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               onClick={() => onClear(question.id)}
-              className="h-8 gap-1 text-xs text-brand-muted hover:text-exam-wrong"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
             >
-              <Eraser className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
               {pickLocalized(lang, "মুছুন", "Clear")}
-            </Button>
+            </button>
           )}
         </div>
-      </CardHeader>
-
-      <CardContent className={cn("space-y-4", compact ? "p-4" : "p-5 sm:p-6")}>
-        <p className="whitespace-pre-line text-base font-medium leading-relaxed text-brand-ink sm:text-[17px]">
-          {stem}
-        </p>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup">
-          {OPTIONS.map((opt) => {
-            const isSelected = selectedOption === opt;
-            const text = getOptionText(question, opt, lang);
-            return (
-              <button
-                key={opt}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => onSelect(question.id, opt)}
-                className={cn(
-                  "group flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 active:scale-[0.99]",
-                  isSelected
-                    ? "border-brand bg-brand text-white shadow-sm"
-                    : "border-border bg-white text-brand-ink hover:border-brand/50 hover:bg-brand-tint/60"
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-latin text-xs font-bold transition-colors",
-                    isSelected
-                      ? "border-white/40 bg-white text-brand"
-                      : "border-border bg-exam-surface text-brand-ink group-hover:border-brand/40 group-hover:text-brand"
-                  )}
-                >
-                  {opt}
-                </span>
-                <span className="flex-1 text-sm leading-snug sm:text-[15px]">{text}</span>
-              </button>
-            );
-          })}
-        </div>
-      </CardContent>
-
-      {enableKeyboardShortcuts && (onPrev || onNext) && (
-        <CardFooter className="hidden items-center justify-between border-t border-border/70 bg-exam-surface/50 px-5 py-2.5 text-[11px] text-brand-muted sm:flex">
-          <span>
-            {pickLocalized(
-              lang,
-              "শর্টকাট: A–D / ১–৪ অপশন · F ফ্ল্যাগ · ← → পূর্ববর্তী/পরবর্তী",
-              "Shortcuts: A–D / 1–4 select · F flag · ← → prev/next"
-            )}
-          </span>
-        </CardFooter>
       )}
-    </Card>
+    </article>
   );
 }

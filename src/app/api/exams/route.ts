@@ -109,18 +109,20 @@ export async function GET(req: Request) {
     const unitId = searchParams.get("unitId")?.trim() ?? "";
     const universityGroup = searchParams.get("universityGroup")?.trim() ?? "";
 
+    const session = await auth();
+
+    // Strict server-side stream isolation: students can ONLY fetch their own stream's exams
     let streamFilter: Stream | "NONE" = "NONE";
-    if (rawStream) {
+    if (session?.user?.id && session.user.role === "STUDENT") {
+      streamFilter = session.user.stream as Stream;
+    } else if (rawStream) {
       const parsed = streamSchema.safeParse(rawStream.toUpperCase());
       if (parsed.success) {
         streamFilter = parsed.data;
       }
     }
 
-    const [baseExams, session] = await Promise.all([
-      getCachedPublishedExams(streamFilter, unitId, universityGroup),
-      auth(),
-    ]);
+    const baseExams = await getCachedPublishedExams(streamFilter, unitId, universityGroup);
 
     if (!session?.user?.id || baseExams.length === 0) {
       const exams: ExamSummaryDto[] = baseExams.map((exam) => ({

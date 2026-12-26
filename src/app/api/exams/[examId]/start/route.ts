@@ -107,6 +107,19 @@ export async function POST(
       );
     }
 
+    // Strict stream isolation: block students from starting exams outside their own stream
+    if (
+      !isAdmin &&
+      exam.unit.stream !== "ALL" &&
+      exam.unit.stream !== session.user.stream
+    ) {
+      return jsonError(
+        403,
+        "This exam belongs to a different academic stream.",
+        "STREAM_MISMATCH"
+      );
+    }
+
     if (!exam.isFree && !isAdmin) {
       const hasSub = await hasValidSubscription(userId);
       if (!hasSub) {

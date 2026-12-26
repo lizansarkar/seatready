@@ -158,6 +158,7 @@ model Question {
   examTrapBn     String?    @map("exam_trap_bn")
   examTrapEn     String?    @map("exam_trap_en")
   sourceYear     String?    @map("source_year")
+  examYear       Int?       @map("exam_year")
   difficulty     Difficulty @default(MEDIUM)
   createdAt      DateTime   @default(now()) @map("created_at")
 
@@ -167,6 +168,8 @@ model Question {
   attemptAnswers AttemptAnswer[]
 
   @@index([subjectId, chapterId, difficulty])
+  @@index([subjectId, examYear])
+  @@index([examYear])
   @@map("questions")
 }
 

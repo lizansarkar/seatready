@@ -11,6 +11,7 @@ import {
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { FIVE_YEAR_QUESTIONS } from "./seed-questions-5y";
+import { generateGstC500Questions } from "./seed-gst-500";
 
 // Load .env cleanly for standalone `npx tsx prisma/seed.ts` runs (Node 22+)
 if (!process.env.DATABASE_URL) {
@@ -1033,6 +1034,62 @@ async function main() {
 
   console.log(
     `Seeded 5-year bank & plans: totalQuestions=${questionDefs.length + FIVE_YEAR_QUESTIONS.length}, exams=[freeGstC, proGstC, duA, duB], plans=[${monthlyPlan.slug}:${monthlyPlan.priceBdt}, ${seasonPlan.slug}:${seasonPlan.priceBdt}]`
+  );
+
+  // 12. Ensure all 7 universities (GST, DU, RU, CU, JU, HSTU, BUP) exist for every stream
+  const universityGroups = [
+    { code: "GST", bn: "গুচ্ছ (GST)", en: "GST Cluster" },
+    { code: "DU", bn: "ঢাবি (DU)", en: "DU" },
+    { code: "RU", bn: "রাবি (RU)", en: "RU" },
+    { code: "CU", bn: "চবি (CU)", en: "CU" },
+    { code: "JU", bn: "জাবি (JU)", en: "JU" },
+    { code: "HSTU", bn: "হাবিপ্রবি (HSTU)", en: "HSTU" },
+    { code: "BUP", bn: "বিইউপি (BUP)", en: "BUP" },
+  ] as const;
+
+  const streamMeta = [
+    { stream: Stream.COMMERCE, unitCode: "C", bn: "বাণিজ্য", en: "Commerce" },
+    { stream: Stream.SCIENCE, unitCode: "A", bn: "বিজ্ঞান", en: "Science" },
+    { stream: Stream.ARTS, unitCode: "B", bn: "মানবিক", en: "Arts" },
+  ] as const;
+
+  for (const uni of universityGroups) {
+    for (const sm of streamMeta) {
+      const slug = `${uni.code.toLowerCase()}-${sm.unitCode.toLowerCase()}-unit`;
+      await prisma.unit.upsert({
+        where: { slug },
+        update: {
+          universityGroup: uni.code,
+          stream: sm.stream,
+        },
+        create: {
+          slug,
+          nameBn: `${uni.bn} ${sm.unitCode} ইউনিট — ${sm.bn}`,
+          nameEn: `${uni.en} ${sm.unitCode} Unit — ${sm.en}`,
+          universityGroup: uni.code,
+          stream: sm.stream,
+        },
+      });
+    }
+  }
+
+  // 13. Backfill examYear on existing questions via 1 fast SQL statement
+  await prisma.$executeRawUnsafe(`
+    UPDATE questions
+    SET exam_year = CAST(substring(source_year FROM '20[0-9]{2}') AS INTEGER)
+    WHERE exam_year IS NULL
+      AND source_year ~ '20[0-9]{2}';
+  `);
+
+  // 14. Batch-insert 500 verified GST C Commerce questions (2021-2025 × 100 MCQ) in 1 fast call
+  const gst500 = generateGstC500Questions();
+  const inserted = await prisma.question.createMany({
+    data: gst500,
+    skipDuplicates: true,
+  });
+
+  console.log(
+    `Seeded 7x3 university units & GST C 500-question 5-year bank (inserted=${inserted.count}, totalBatch=${gst500.length}).`
   );
 }
 

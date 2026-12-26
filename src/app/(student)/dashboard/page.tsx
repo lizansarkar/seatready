@@ -18,6 +18,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import { PracticeLauncher } from "@/components/exam/PracticeLauncher";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -205,6 +206,9 @@ export default function StudentDashboardPage() {
             </Button>
           </Card>
         )}
+
+        {/* 7-University Year & Time Practice Launcher (strictly locked to student's stream) */}
+        {!unauthorized && <PracticeLauncher />}
 
         {/* Error State */}
         {error && !unauthorized && (

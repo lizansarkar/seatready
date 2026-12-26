@@ -56,6 +56,9 @@ export default function ExamCatalogPage() {
   const { data: session } = useSession();
   const { lang } = useLanguage();
 
+  const isStudent = session?.user?.role === "STUDENT";
+  const studentStream = isStudent ? (session.user.stream as Stream) : null;
+
   const [stream, setStream] = React.useState<"ALL" | Stream>("ALL");
   const [universityGroup, setUniversityGroup] = React.useState<string>("ALL");
   const [exams, setExams] = React.useState<ExamSummaryDto[]>([]);
@@ -67,7 +70,7 @@ export default function ExamCatalogPage() {
     setError(null);
     try {
       const params = new URLSearchParams();
-      if (stream !== "ALL") params.set("stream", stream);
+      if (!isStudent && stream !== "ALL") params.set("stream", stream);
       if (universityGroup !== "ALL") params.set("universityGroup", universityGroup);
       const query = params.toString();
       const res = await fetch(`/api/exams${query ? `?${query}` : ""}`, {
@@ -96,7 +99,7 @@ export default function ExamCatalogPage() {
     } finally {
       setLoading(false);
     }
-  }, [stream, universityGroup, lang]);
+  }, [isStudent, stream, universityGroup, lang]);
 
   React.useEffect(() => {
     void loadExams();
@@ -131,22 +134,35 @@ export default function ExamCatalogPage() {
 
         {/* Filters */}
         <div className="space-y-3 rounded-xl border border-border bg-white p-4 shadow-sm">
-          <Tabs
-            value={stream}
-            onValueChange={(val) => setStream(val as "ALL" | Stream)}
-          >
-            <TabsList className="grid w-full grid-cols-2 gap-1 bg-exam-surface p-1 sm:inline-flex sm:w-auto">
-              {STREAM_TABS.map((tab) => (
-                <TabsTrigger
-                  key={tab.value}
-                  value={tab.value}
-                  className="text-xs font-medium data-[state=active]:bg-brand data-[state=active]:text-white sm:px-4 sm:text-sm"
-                >
-                  {pickLocalized(lang, tab.labelBn, tab.labelEn)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          {isStudent && studentStream ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#16301c]/15 bg-[#eef5f0] px-3.5 py-2 text-xs font-semibold text-[#16301c]">
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5" />
+                {pickLocalized(
+                  lang,
+                  `শুধু আপনার বিভাগের পরীক্ষা দেখানো হচ্ছে: ${streamBadgeLabel(studentStream, lang)}`,
+                  `Showing exams strictly for your stream: ${streamBadgeLabel(studentStream, lang)}`
+                )}
+              </span>
+            </div>
+          ) : (
+            <Tabs
+              value={stream}
+              onValueChange={(val) => setStream(val as "ALL" | Stream)}
+            >
+              <TabsList className="grid w-full grid-cols-2 gap-1 bg-exam-surface p-1 sm:inline-flex sm:w-auto">
+                {STREAM_TABS.map((tab) => (
+                  <TabsTrigger
+                    key={tab.value}
+                    value={tab.value}
+                    className="text-xs font-medium data-[state=active]:bg-brand data-[state=active]:text-white sm:px-4 sm:text-sm"
+                  >
+                    {pickLocalized(lang, tab.labelBn, tab.labelEn)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs font-medium text-brand-muted">

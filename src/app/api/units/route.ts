@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import prisma from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 import { CATALOG_CACHE_TAG, handleApiError } from "@/lib/api-utils";
 import { streamSchema } from "@/lib/validations/catalog";
 import type { Stream, UnitDto } from "@/types/seatready";
@@ -82,9 +83,13 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const rawStream = searchParams.get("stream");
+    const session = await auth();
 
+    // Strict server-side stream isolation for logged-in students
     let streamFilter: Stream | "NONE" = "NONE";
-    if (rawStream) {
+    if (session?.user?.id && session.user.role === "STUDENT") {
+      streamFilter = session.user.stream as Stream;
+    } else if (rawStream) {
       const parsed = streamSchema.safeParse(rawStream.toUpperCase());
       if (parsed.success) {
         streamFilter = parsed.data;

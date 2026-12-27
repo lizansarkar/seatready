@@ -331,5 +331,6 @@ export const en: TranslationDictionary = {
   "admin.units": "Units & Subjects",
   "admin.exams": "Exams",
   "admin.questions": "Question Bank",
+  "admin.payments": "Payments",
   "admin.backToStudent": "Student Dashboard",
 };

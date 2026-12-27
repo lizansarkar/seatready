@@ -12,6 +12,7 @@ import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, ShieldCheck } from "luci
 
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { Logo } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -46,30 +47,6 @@ function safeCallbackUrl(raw: string | null): string | null {
   if (!raw) return null;
   if (!raw.startsWith("/") || raw.startsWith("//")) return null;
   return raw;
-}
-
-function SeatReadyMark() {
-  return (
-    <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" strokeWidth="2" />
-        <path
-          d="M8 12.5L10.8 15.2L16.5 9.2"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
-  );
 }
 
 function LoginFormInner() {
@@ -143,10 +120,9 @@ function LoginFormInner() {
   return (
     <Card className="w-full max-w-md border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5 pb-5 text-center">
-        <SeatReadyMark />
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand">
-          SeatReady
-        </p>
+        <div className="flex justify-center pb-1">
+          <Logo size="lg" />
+        </div>
         <CardTitle className="text-2xl font-bold tracking-tight text-brand-ink">
           {pickLocalized(lang, "অ্যাকাউন্টে লগইন করুন", "Sign in to SeatReady")}
         </CardTitle>

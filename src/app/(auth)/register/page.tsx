@@ -21,6 +21,7 @@ import {
 
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { Logo } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -216,35 +217,9 @@ export default function RegisterPage() {
       <main className="flex flex-1 items-center justify-center px-4 py-8 sm:py-12">
         <Card className="w-full max-w-lg border-border bg-card shadow-sm">
           <CardHeader className="space-y-1.5 pb-5 text-center">
-            <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="3"
-                  y="3"
-                  width="18"
-                  height="18"
-                  rx="4"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M8 12.5L10.8 15.2L16.5 9.2"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+            <div className="flex justify-center pb-1">
+              <Logo size="lg" />
             </div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand">
-              SeatReady
-            </p>
             <CardTitle className="text-2xl font-bold tracking-tight text-brand-ink">
               {pickLocalized(lang, "নতুন অ্যাকাউন্ট খুলুন", "Create your student account")}
             </CardTitle>

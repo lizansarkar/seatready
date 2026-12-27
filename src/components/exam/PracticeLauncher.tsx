@@ -12,6 +12,7 @@ import {
   Lock,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cachedFetchJson } from "@/lib/client-cache";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -74,19 +75,15 @@ export function PracticeLauncher() {
   const [starting, setStarting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  // 1 SINGLE cached call loads ALL 7 universities + ALL years instantly (zero waterfall!)
+  // 1 SINGLE cached + deduplicated call loads ALL 7 universities + ALL years (zero Strict-Mode double fetch!)
   React.useEffect(() => {
     let active = true;
     setLoading(true);
-    fetch("/api/practice/options")
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load practice options");
-        return (await res.json()) as {
-          stream: Stream;
-          universities: UniversityStat[];
-          timePresets: TimePreset[];
-        };
-      })
+    cachedFetchJson<{
+      stream: Stream;
+      universities: UniversityStat[];
+      timePresets: TimePreset[];
+    }>("/api/practice/options", { ttlMs: 60_000 })
       .then((json) => {
         if (!active) return;
         setStream(json.stream);

@@ -19,6 +19,7 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
+import { clearClientCache } from "@/lib/client-cache";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/units", labelKey: "admin.units", icon: Layers },
   { href: "/admin/exams", labelKey: "admin.exams", icon: ClipboardList },
   { href: "/admin/questions", labelKey: "admin.questions", icon: Database },
-  { href: "/admin/payments", labelKey: "nav.pricing", icon: CreditCard },
+  { href: "/admin/payments", labelKey: "admin.payments", icon: CreditCard },
 ];
 
 type SessionUserLike = {
@@ -198,7 +199,10 @@ export function DashboardShell({ children, role, user }: DashboardShellProps) {
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => void signOut({ callbackUrl: "/" })}
+          onClick={() => {
+            clearClientCache();
+            void signOut({ callbackUrl: "/" });
+          }}
           className="w-full justify-start gap-2.5 px-3 text-xs text-[#4b5563] hover:bg-[#fef2f2] hover:text-[#dc2626]"
         >
           <LogOut className="h-3.5 w-3.5" />
@@ -282,7 +286,10 @@ export function DashboardShell({ children, role, user }: DashboardShellProps) {
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => void signOut({ callbackUrl: "/" })}
+              onClick={() => {
+            clearClientCache();
+            void signOut({ callbackUrl: "/" });
+          }}
               className="hidden gap-1.5 text-xs text-[#4b5563] hover:bg-[#fef2f2] hover:text-[#dc2626] sm:inline-flex"
             >
               <LogOut className="h-3.5 w-3.5" />

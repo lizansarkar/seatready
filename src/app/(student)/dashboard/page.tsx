@@ -32,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { FetchHttpError, cachedFetchJson } from "@/lib/client-cache";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -62,31 +63,26 @@ export default function StudentDashboardPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [unauthorized, setUnauthorized] = React.useState(false);
 
-  const loadData = React.useCallback(async () => {
+  const loadData = React.useCallback(async (force = false) => {
     setLoading(true);
     setError(null);
     setUnauthorized(false);
 
     try {
-      const [summaryRes, examsRes] = await Promise.all([
-        fetch("/api/student/summary", { cache: "no-store" }),
-        fetch("/api/exams", { cache: "no-store" }),
+      const [summaryData, examsJson] = await Promise.all([
+        cachedFetchJson<StudentDashboardSummaryDto>("/api/student/summary", {
+          ttlMs: 30_000,
+          force,
+        }),
+        cachedFetchJson<{ exams?: ExamSummaryDto[] } | ExamSummaryDto[]>(
+          "/api/exams",
+          { ttlMs: 30_000, force }
+        ).catch(() => null),
       ]);
 
-      if (summaryRes.status === 401) {
-        setUnauthorized(true);
-        return;
-      }
-
-      if (!summaryRes.ok) {
-        throw new Error(`Summary request failed (${summaryRes.status})`);
-      }
-
-      const summaryData = (await summaryRes.json()) as StudentDashboardSummaryDto;
       setSummary(summaryData);
 
-      if (examsRes.ok) {
-        const examsJson = await examsRes.json();
+      if (examsJson) {
         const examsList: ExamSummaryDto[] = Array.isArray(examsJson)
           ? examsJson
           : Array.isArray(examsJson?.exams)
@@ -99,7 +95,11 @@ export default function StudentDashboardPage() {
           null;
         setFreeExam(candidate);
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof FetchHttpError && err.status === 401) {
+        setUnauthorized(true);
+        return;
+      }
       setError(
         pickLocalized(
           lang,
@@ -221,7 +221,7 @@ export default function StudentDashboardPage() {
           <Card className="border-exam-wrong/25 bg-red-50/70 p-5">
             <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
               <p className="text-sm font-medium text-exam-wrong">{error}</p>
-              <Button variant="outline" size="sm" onClick={() => void loadData()}>
+              <Button variant="outline" size="sm" onClick={() => void loadData(true)}>
                 <RefreshCw className="h-4 w-4" />
                 {pickLocalized(lang, "আবার চেষ্টা", "Retry")}
               </Button>

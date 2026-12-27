@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import {
   ArrowRight,
   ClipboardList,
+  CreditCard,
   Database,
   Layers,
   RefreshCw,
@@ -25,6 +26,7 @@ interface AdminStats {
   exams: number;
   publishedExams: number;
   questions: number;
+  pendingPayments: number;
 }
 
 export default function AdminOverviewPage() {
@@ -37,10 +39,11 @@ export default function AdminOverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const [unitsRes, examsRes, questionsRes] = await Promise.all([
+      const [unitsRes, examsRes, questionsRes, paymentsRes] = await Promise.all([
         fetch("/api/admin/units", { cache: "no-store" }),
         fetch("/api/admin/exams", { cache: "no-store" }),
         fetch("/api/admin/questions?limit=1", { cache: "no-store" }),
+        fetch("/api/admin/payments?status=PENDING", { cache: "no-store" }),
       ]);
 
       if (!unitsRes.ok || !examsRes.ok || !questionsRes.ok) {
@@ -53,6 +56,9 @@ export default function AdminOverviewPage() {
         pagination?: { total?: number };
         questions?: unknown[];
       };
+      const paymentsJson = paymentsRes.ok
+        ? ((await paymentsRes.json()) as { pendingCount?: number })
+        : { pendingCount: 0 };
 
       const unitsList = unitsJson.units ?? [];
       let subjectsCount = 0;
@@ -73,6 +79,7 @@ export default function AdminOverviewPage() {
         exams: examsList.length,
         publishedExams: examsList.filter((e) => e.status === "PUBLISHED").length,
         questions: questionsJson.pagination?.total ?? questionsJson.questions?.length ?? 0,
+        pendingPayments: paymentsJson.pendingCount ?? 0,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load admin overview.");
@@ -176,7 +183,7 @@ export default function AdminOverviewPage() {
         )}
 
         {/* Quick Navigation Cards */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card className="border-border bg-white shadow-sm transition-shadow hover:shadow-md">
             <CardHeader>
               <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-brand-tint text-brand">
@@ -235,6 +242,29 @@ export default function AdminOverviewPage() {
               <Button asChild variant="outline" size="sm" className="w-full justify-between">
                 <Link href="/admin/questions">
                   Open Question Bank <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border bg-white shadow-sm transition-shadow hover:shadow-md">
+            <CardHeader>
+              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-brand-tint text-brand">
+                <CreditCard className="h-5 w-5" />
+              </div>
+              <CardTitle className="text-base font-bold text-brand-ink">
+                Manual Payments Approval
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
+                {stats && stats.pendingPayments > 0
+                  ? `${stats.pendingPayments} pending Nagad/bKash payment(s) awaiting review.`
+                  : "Review Nagad / bKash TrxID submissions and approve subscriptions."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" size="sm" className="w-full justify-between">
+                <Link href="/admin/payments">
+                  Review Payments <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
             </CardContent>

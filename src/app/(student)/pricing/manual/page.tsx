@@ -320,8 +320,8 @@ function ManualPaymentContent() {
                   </div>
                 )}
 
-                {/* QR Image loaded strictly from config value */}
-                {config?.qrImagePath && (
+                {/* Show QR image ONLY when a real (non-placeholder) QR file is configured */}
+                {config?.qrImagePath && !config.isPlaceholderQr && (
                   <div className="flex flex-col items-center rounded-xl border border-gray-200 bg-white p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -329,13 +329,33 @@ function ManualPaymentContent() {
                       alt="SeatReady manual payment QR code"
                       className="h-56 w-56 object-contain"
                     />
-                    {config.isPlaceholderQr && (
-                      <p className="mt-2 text-center text-[11px] text-amber-800">
+                  </div>
+                )}
+
+                {config?.isPlaceholderQr && (
+                  <div className="rounded-xl border border-[#16301c]/15 bg-[#f8faf8] p-3.5 text-xs leading-relaxed text-[#4b5563]">
+                    <p className="font-semibold text-[#0f1410]">
+                      {lang === "BN"
+                        ? "কিভাবে টাকা পাঠাবেন:"
+                        : "Quick Send Money steps:"}
+                    </p>
+                    <ol className="mt-1.5 list-decimal space-y-1 pl-4">
+                      <li>
                         {lang === "BN"
-                          ? "এখন ওপরের নম্বরে Send Money করুন (পরে আসল Nagad QR যোগ করা যাবে)।"
-                          : "Please use Send Money to the number above (replace QR image in public/images/payment-qr.svg anytime)."}
-                      </p>
-                    )}
+                          ? "নগদ অ্যাপ খুলে Send Money অপশনে যান।"
+                          : "Open the Nagad app and tap Send Money."}
+                      </li>
+                      <li>
+                        {lang === "BN"
+                          ? "ওপরের নম্বরে নির্ধারিত টাকা পাঠান।"
+                          : "Send the exact amount shown above."}
+                      </li>
+                      <li>
+                        {lang === "BN"
+                          ? "SMS বা রিসিট থেকে TrxID কপি করে ডানপাশের ফর্মে জমা দিন।"
+                          : "Copy the TrxID from your receipt and submit the form."}
+                      </li>
+                    </ol>
                   </div>
                 )}
               </CardContent>

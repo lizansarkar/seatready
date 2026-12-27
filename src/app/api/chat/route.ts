@@ -1,7 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import prisma from "@/lib/prisma";
 import { checkAiRateLimit } from "@/lib/gemini";
+import { hasValidSubscription } from "@/lib/scoring";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +12,48 @@ const MAX_MESSAGE_LENGTH = 500;
 const MAX_HISTORY_MESSAGES = 10;
 const MAX_HISTORY_ITEM_LENGTH = 2000;
 const REQUEST_TIMEOUT_MS = 20_000;
+
+const DAILY_LIMIT_GUEST = 5;
+const DAILY_LIMIT_FREE_STUDENT = 10;
+const DAILY_LIMIT_PRO_OR_ADMIN = 100;
+
+/**
+ * Returns today's date string in Bangladesh time (UTC+6), e.g. "2026-12-27".
+ */
+function getBdDateKey(): string {
+  const bdNow = new Date(Date.now() + 6 * 60 * 60 * 1000);
+  return bdNow.toISOString().slice(0, 10);
+}
+
+/**
+ * Atomically consumes 1 daily message slot in PostgreSQL (safe across Vercel instances).
+ */
+async function consumeDailyQuota(
+  usageKey: string,
+  limit: number
+): Promise<{ allowed: boolean; used: number; remaining: number }> {
+  const dateKey = getBdDateKey();
+  const rows = await prisma.$queryRaw<{ count: number }[]>`
+    INSERT INTO chat_daily_usage (usage_key, date_key, count, updated_at)
+    VALUES (${usageKey}, ${dateKey}, 1, NOW())
+    ON CONFLICT (usage_key, date_key)
+    DO UPDATE SET
+      count = CASE
+        WHEN chat_daily_usage.count < ${limit} THEN chat_daily_usage.count + 1
+        ELSE chat_daily_usage.count
+      END,
+      updated_at = NOW()
+    WHERE chat_daily_usage.count < ${limit}
+    RETURNING count
+  `;
+
+  if (rows.length === 0) {
+    return { allowed: false, used: limit, remaining: 0 };
+  }
+
+  const used = Number(rows[0]?.count ?? limit);
+  return { allowed: true, used, remaining: Math.max(0, limit - used) };
+}
 
 const historyItemSchema = z.object({
   role: z.enum(["user", "assistant", "model"]),
@@ -83,12 +127,25 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 export async function POST(req: Request) {
-  // 1. Identify user or IP for rate limiting (15 messages / minute)
+  // 1. Identify user or IP for burst (15/min) and persistent daily quota
   let rateKey = `chat:ip:${getClientIp(req)}`;
+  let usageKey = `ip:${getClientIp(req)}`;
+  let dailyLimit = DAILY_LIMIT_GUEST;
+  let tier: "GUEST" | "FREE" | "PRO" = "GUEST";
+
   try {
     const session = await auth();
     if (session?.user?.id) {
       rateKey = `chat:user:${session.user.id}`;
+      usageKey = `user:${session.user.id}`;
+      if (session.user.role === "ADMIN") {
+        dailyLimit = DAILY_LIMIT_PRO_OR_ADMIN;
+        tier = "PRO";
+      } else {
+        const isPro = await hasValidSubscription(session.user.id);
+        dailyLimit = isPro ? DAILY_LIMIT_PRO_OR_ADMIN : DAILY_LIMIT_FREE_STUDENT;
+        tier = isPro ? "PRO" : "FREE";
+      }
     }
   } catch {
     // Fall back safely to IP-based rate limiting if session lookup fails
@@ -103,7 +160,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // 2. Parse & validate request body with Zod
+  // 2. Parse & validate request body with Zod (before charging daily quota)
   let rawBody: unknown;
   try {
     rawBody = await req.json();
@@ -119,7 +176,44 @@ export async function POST(req: Request) {
     return jsonReply(400, msg);
   }
 
-  // 3. Read Gemini env vars on the server only (never expose or log values)
+  // 3. Enforce persistent daily AI message cap (protects Gemini API spend)
+  let remainingToday = dailyLimit;
+  try {
+    const quota = await consumeDailyQuota(usageKey, dailyLimit);
+    remainingToday = quota.remaining;
+    if (!quota.allowed) {
+      const msg =
+        tier === "GUEST"
+          ? `আপনার আজকের ফ্রি ${dailyLimit}টি মেসেজ শেষ। লগইন করলে দিনে ${DAILY_LIMIT_FREE_STUDENT}টি ও প্রো প্ল্যানে ${DAILY_LIMIT_PRO_OR_ADMIN}টি মেসেজ পাবেন (/pricing)।`
+          : tier === "FREE"
+            ? `আপনার আজকের ফ্রি ${dailyLimit}টি AI মেসেজ শেষ। আনলিমিটেড প্র্যাকটিস ও বিস্তারিত AI ব্যাখ্যার জন্য প্রো প্ল্যানে আপগ্রেড করুন (/pricing)।`
+            : `You have reached today's fair-use limit of ${dailyLimit} messages. Please try again tomorrow.`;
+      return new Response(
+        JSON.stringify({
+          error: msg,
+          code: "DAILY_LIMIT_REACHED",
+          tier,
+          limit: dailyLimit,
+        }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Chat-Remaining": "0",
+          },
+        }
+      );
+    }
+  } catch {
+    console.error("[CHAT_QUOTA_ERROR] DB_CHECK_FAILED");
+    return jsonReply(
+      503,
+      "SeatReady Helper is temporarily busy. Please try again in a moment."
+    );
+  }
+
+  // 4. Read Gemini env vars on the server only (never expose or log values)
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   if (!apiKey) {
@@ -231,6 +325,8 @@ export async function POST(req: Request) {
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",
         "X-Content-Type-Options": "nosniff",
+        "X-Chat-Remaining": String(remainingToday),
+        "X-Chat-Limit": String(dailyLimit),
       },
     });
   } catch (err) {

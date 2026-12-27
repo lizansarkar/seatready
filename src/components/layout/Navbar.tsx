@@ -10,6 +10,7 @@ import {
   Menu,
   ShieldCheck,
 } from "lucide-react";
+import { clearClientCache } from "@/lib/client-cache";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export function Navbar() {
 
   const handleSignOut = () => {
     setMobileOpen(false);
+    clearClientCache();
     void signOut({ callbackUrl: "/" });
   };
 

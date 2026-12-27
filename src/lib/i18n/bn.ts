@@ -322,6 +322,7 @@ export const bn = {
   "admin.units": "ইউনিট ও বিষয়",
   "admin.exams": "পরীক্ষা ব্যবস্থাপনা",
   "admin.questions": "প্রশ্নব্যাংক",
+  "admin.payments": "পেমেন্ট যাচাই",
   "admin.backToStudent": "শিক্ষার্থী ড্যাশবোর্ড",
 } as const;
 

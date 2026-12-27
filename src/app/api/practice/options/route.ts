@@ -171,21 +171,31 @@ export async function GET(req: Request) {
       }
     }
 
+    const t0 = performance.now();
     const data = await getCachedPracticeOptions(stream);
+    const durMs = Math.round(performance.now() - t0);
     const requestedGroup = searchParams.get("universityGroup")?.trim().toUpperCase();
+
+    const headers = {
+      "Cache-Control": "private, max-age=60, stale-while-revalidate=120",
+      "Server-Timing": `db;dur=${durMs}`,
+    };
 
     // Backward-compatible subset if caller asks for one specific universityGroup
     if (requestedGroup) {
       const match = data.universities.find((u) => u.code === requestedGroup);
-      return NextResponse.json({
-        stream: data.stream,
-        universityGroup: requestedGroup,
-        years: match?.years ?? [],
-        timePresets: data.timePresets,
-      });
+      return NextResponse.json(
+        {
+          stream: data.stream,
+          universityGroup: requestedGroup,
+          years: match?.years ?? [],
+          timePresets: data.timePresets,
+        },
+        { headers }
+      );
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json(data, { headers });
   } catch (err) {
     return handleApiError(err);
   }

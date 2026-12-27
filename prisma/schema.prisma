@@ -339,3 +339,18 @@ model Subscription {
   @@index([userId, status, expiresAt])
   @@map("subscriptions")
 }
+
+// ============================================================================
+// Persistent AI Chatbot Daily Quota (serverless-safe across Vercel instances)
+// ============================================================================
+
+model ChatDailyUsage {
+  usageKey  String   @map("usage_key")
+  dateKey   String   @map("date_key")
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@id([usageKey, dateKey])
+  @@index([dateKey])
+  @@map("chat_daily_usage")
+}

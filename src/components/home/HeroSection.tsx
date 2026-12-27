@@ -83,17 +83,6 @@ export function HeroSection() {
       aria-labelledby="hero-heading"
       className="relative flex flex-1 items-center overflow-hidden bg-[#f8faf8]"
     >
-      {/* Subtle CSS dotted exam-paper grid accent (zero images, zero GPU blur) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-75"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(22, 48, 28, 0.1) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
-
       <div className="container relative mx-auto max-w-6xl px-4 py-12 sm:py-16 lg:py-20">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left: Typing Headline & CTAs */}
@@ -111,8 +100,8 @@ export function HeroSection() {
               aria-label={tHome(lang, c.headline)}
               className={`mt-5 font-bold tracking-tight text-[#0f1410] ${
                 isBn
-                  ? "min-h-[5.4rem] text-[2rem] leading-[1.32] sm:min-h-[7rem] sm:text-[2.65rem] lg:min-h-[8rem] lg:text-[3rem]"
-                  : "min-h-[4.8rem] text-[2.1rem] leading-[1.14] sm:min-h-[6.4rem] sm:text-[2.85rem] lg:min-h-[7.6rem] lg:text-[3.3rem]"
+                  ? "text-[2rem] leading-[1.32] sm:text-[2.65rem] lg:text-[3rem]"
+                  : "text-[2.1rem] leading-[1.14] sm:text-[2.85rem] lg:text-[3.3rem]"
               }`}
               style={{
                 fontFamily: isBn
@@ -120,8 +109,23 @@ export function HeroSection() {
                   : "var(--font-poppins), var(--font-inter), sans-serif",
               }}
             >
-              <span>{typedTitle}</span>
-              <span className="hero-typing-cursor" aria-hidden="true" />
+              {/* Lock container height to the tallest phrase across every viewport so content never jumps while typing */}
+              <span className="grid">
+                {phrases.map((phrase) => (
+                  <span
+                    key={phrase}
+                    aria-hidden="true"
+                    className="invisible col-start-1 row-start-1 select-none pointer-events-none"
+                  >
+                    {phrase}
+                    <span className="hero-typing-cursor" />
+                  </span>
+                ))}
+                <span className="col-start-1 row-start-1">
+                  {typedTitle}
+                  <span className="hero-typing-cursor" aria-hidden="true" />
+                </span>
+              </span>
               <span className="mt-1 block text-[#16301c]">
                 {isBn ? "GST · DU · RU · CU · JU · HSTU" : "SeatReady Admission Mock."}
               </span>

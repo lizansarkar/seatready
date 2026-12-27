@@ -11,48 +11,89 @@ export interface TrustCounts {
   universities: number;
 }
 
-function AnimatedNumber({ target, suffix = "", lang }: { target: number; suffix?: string; lang: "BN" | "EN" }) {
-  const [display, setDisplay] = React.useState(target);
+function CountUpNumber({
+  target,
+  suffix = "",
+  lang,
+  active,
+}: {
+  target: number;
+  suffix?: string;
+  lang: "BN" | "EN";
+  active: boolean;
+}) {
+  const [value, setValue] = React.useState(0);
 
   React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      setDisplay(target);
-      return;
-    }
-    const start = Math.round(target * 0.65);
-    const duration = 650;
+    if (!active) return;
+
+    const duration = 1400;
     const t0 = performance.now();
     let raf = 0;
 
     const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setDisplay(Math.round(start + (target - start) * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
+      const progress = Math.min(1, (now - t0) / duration);
+      // Smooth ease-out quart
+      const eased = 1 - Math.pow(1 - progress, 4);
+      setValue(Math.round(target * eased));
+      if (progress < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        setValue(target);
+      }
     };
+
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target]);
+  }, [target, active]);
 
   const formatted =
     lang === "BN"
-      ? formatBengaliNumber(display.toLocaleString("en-US"), "BN")
-      : display.toLocaleString("en-US");
+      ? formatBengaliNumber(value.toLocaleString("en-US"), "BN")
+      : value.toLocaleString("en-US");
+
+  const finalLabel = `${
+    lang === "BN"
+      ? formatBengaliNumber(target.toLocaleString("en-US"), "BN")
+      : target.toLocaleString("en-US")
+  }${suffix}`;
 
   return (
-    <>
+    <span aria-label={finalLabel}>
       {formatted}
       {suffix}
-    </>
+    </span>
   );
 }
 
 export function TrustBarSection({ counts }: { counts: TrustCounts }) {
   const { lang } = useLanguage();
   const isBn = lang === "BN";
+  const sectionRef = React.useRef<HTMLElement | null>(null);
+  const [inView, setInView] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const items = [
     {
@@ -63,7 +104,7 @@ export function TrustBarSection({ counts }: { counts: TrustCounts }) {
     {
       value: counts.mockExams,
       suffix: "",
-      label: isBn ? "প্রকাশিত মক পরীক্ষা" : "Full Mock Exams",
+      label: isBn ? "পূর্ণাঙ্গ মক পরীক্ষা" : "Full Mock Exams",
     },
     {
       value: counts.units,
@@ -79,17 +120,23 @@ export function TrustBarSection({ counts }: { counts: TrustCounts }) {
 
   return (
     <section
+      ref={sectionRef}
       aria-label={isBn ? "প্ল্যাটফর্ম পরিসংখ্যান" : "Platform statistics"}
-      className="relative z-10 -mt-10 px-4"
+      className="relative z-10 bg-[#fafbfa] px-4 pb-6 pt-2 sm:px-6"
     >
-      <div className="container mx-auto max-w-5xl rounded-2xl border border-[#e5e7eb] bg-white px-6 py-7 shadow-[0_12px_36px_rgba(15,20,16,0.08)] sm:py-8">
+      <div className="container mx-auto max-w-[1160px] rounded-2xl border border-[#e5e7eb]/80 bg-white px-6 py-8 shadow-[0_18px_48px_-12px_rgba(15,20,16,0.09)] sm:py-9">
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 sm:gap-8">
           {items.map((item) => (
             <div key={item.label} className="text-center">
-              <p className="font-latin text-2xl font-extrabold tracking-tight tabular-nums text-[#0f1410] sm:text-3xl">
-                <AnimatedNumber target={item.value} suffix={item.suffix} lang={lang} />
+              <p className="font-latin text-3xl font-extrabold tracking-tight tabular-nums text-[#0f1410] sm:text-[2.25rem]">
+                <CountUpNumber
+                  target={item.value}
+                  suffix={item.suffix}
+                  lang={lang}
+                  active={inView}
+                />
               </p>
-              <p className="mt-1 text-xs font-medium text-[#4b5563] sm:text-sm">
+              <p className="mt-1.5 text-xs font-medium text-[#6b7280] sm:text-sm">
                 {item.label}
               </p>
             </div>

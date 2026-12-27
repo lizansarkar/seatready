@@ -24,11 +24,18 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "SeatReady — Bilingual University Admission Mock Exam Platform",
+    default: "SeatReady — Public & Engineering Admission Practice",
     template: "%s | SeatReady",
   },
   description:
-    "Timed MCQ & OMR admission exam simulator for Bangladesh public universities (GST, DU, RU, CU, JU, HSTU, BUP) across Science, Commerce, and Arts with offline-safe auto-save, mistake logbook, and AI study coach.",
+    "Lightweight bilingual timed MCQ & OMR admission exam simulator for Bangladesh public and engineering universities with AI explanations, Mistake Logbook, and progress analytics.",
+  openGraph: {
+    title: "SeatReady — Public & Engineering Admission Practice",
+    description:
+      "Timed bilingual MCQ mock exams with instant rankings, AI explanations, and chapter-level weakness analytics.",
+    siteName: "SeatReady",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {

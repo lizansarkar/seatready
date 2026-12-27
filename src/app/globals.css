@@ -90,13 +90,6 @@
     box-shadow: 0 1px 2px rgba(15, 20, 16, 0.04);
   }
 
-  /* Subtle dotted printed-sheet grid accent (pure CSS, zero GPU blur) */
-  .exam-paper-grid {
-    background-color: #f8faf8;
-    background-image: radial-gradient(rgba(22, 48, 28, 0.11) 1px, transparent 1px);
-    background-size: 22px 22px;
-  }
-
   .exam-paper-rule {
     border-top: 1px solid #e5e7eb;
   }
@@ -247,17 +240,6 @@
   animation: chat-cursor-blink 0.9s steps(1) infinite;
 }
 
-.hero-typing-cursor {
-  display: inline-block;
-  width: 3px;
-  height: 0.88em;
-  margin-left: 4px;
-  vertical-align: -0.08em;
-  border-radius: 1px;
-  background-color: #16301c;
-  animation: chat-cursor-blink 0.9s steps(1) infinite;
-}
-
 @keyframes seatready-shimmer {
   0% {
     transform: translateX(-100%);
@@ -275,7 +257,6 @@
   .chat-panel-enter,
   .chat-typing-dot,
   .chat-stream-cursor,
-  .hero-typing-cursor,
   .sr-loading-bar {
     animation: none;
   }

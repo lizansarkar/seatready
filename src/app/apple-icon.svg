@@ -1,4 +1,10 @@
 <svg width="180" height="180" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <rect width="64" height="64" rx="14" fill="#16301c"/>
-  <text x="32" y="42" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="29" font-weight="800" letter-spacing="-1">SR</text>
+  <g transform="translate(8,7) scale(0.76)">
+    <path d="M21 43.5V54M13.5 52.2L29 56.8M44 45.5V51M38.5 49.3L50.5 52.8" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12.5 14.5C12.2 11.2 14.7 8.4 18 8.3L28.5 7.9C32.2 7.8 35.4 10.6 35.8 14.3L37.4 29.2L50.2 31.4C53.6 32 56.1 35 55.8 38.5C55.5 41.3 53.6 43.6 50.8 44.3L32.8 48.8C24.5 50.8 16.4 45.2 15.1 36.8L12.5 14.5Z" fill="#ffffff"/>
+    <path d="M18.2 14.5L20.3 33.4C20.9 38.6 25.8 42.1 30.9 40.9L47 36.9" stroke="#16301c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29.8 26.8L36.2 33.2L50.4 16.6" stroke="#16301c" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29.8 26.8L36.2 33.2L50.4 16.6" stroke="#ffffff" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

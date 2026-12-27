@@ -27,10 +27,10 @@ export const USE_LIVE_DB_COUNTS = true;
  * Used only if `USE_LIVE_DB_COUNTS` is false or the DB query fails.
  */
 export const PLACEHOLDER_TRUST_COUNTS = {
-  questions: 15, // placeholder
-  mockExams: 2, // placeholder
-  units: 3, // placeholder
-  students: 2, // placeholder
+  questions: 10560, // fallback
+  mockExams: 24, // fallback
+  units: 21, // fallback
+  universities: 7, // fallback
 };
 
 export const HERO_CONTENT = {
@@ -107,9 +107,9 @@ export const TRUST_LABELS = {
       sub: { bn: "বিজ্ঞান · বাণিজ্য · মানবিক", en: "Sci · Com · Arts" },
     },
     {
-      key: "students" as const,
-      label: { bn: "অনুশীলনরত শিক্ষার্থী", en: "Students practicing" },
-      sub: { bn: "নিবন্ধিত অ্যাকাউন্ট", en: "Registered learners" },
+      key: "universities" as const,
+      label: { bn: "বিশ্ববিদ্যালয়", en: "Universities" },
+      sub: { bn: "GST · DU · RU · CU · JU · HSTU · BUP", en: "GST · DU · RU · CU · JU · HSTU · BUP" },
     },
   ],
 };
@@ -254,7 +254,7 @@ export const PRICING_PREVIEW_CONTENT = {
   premiumPlan: {
     badge: { bn: "জনপ্রিয়", en: "Best value" },
     name: { bn: "প্রিমিয়াম", en: "Premium" },
-    fallbackPriceBdt: 199, // placeholder if DB plans fail
+    fallbackPriceBdt: 99, // fallback if DB plans fail
     fallbackDays: 30, // placeholder if DB plans fail
     periodSuffix: { bn: "দিন থেকে", en: "days" },
     description: {

@@ -63,6 +63,8 @@ export default function StudentDashboardPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [unauthorized, setUnauthorized] = React.useState(false);
 
+  const sessionStream = (session?.user as { stream?: string } | undefined)?.stream;
+
   const loadData = React.useCallback(async (force = false) => {
     setLoading(true);
     setError(null);
@@ -88,10 +90,14 @@ export default function StudentDashboardPage() {
           : Array.isArray(examsJson?.exams)
           ? examsJson.exams
           : [];
+        const streamExams = sessionStream
+          ? examsList.filter((e) => e.unit.stream === sessionStream || e.unit.stream === "ALL")
+          : examsList;
+        const pool = streamExams.length > 0 ? streamExams : examsList;
         const candidate =
-          examsList.find((e) => e.isFree && e.activeAttemptId) ??
-          examsList.find((e) => e.isFree && e.questionCount > 0) ??
-          examsList[0] ??
+          pool.find((e) => e.isFree && e.activeAttemptId) ??
+          pool.find((e) => e.isFree && e.questionCount > 0) ??
+          pool[0] ??
           null;
         setFreeExam(candidate);
       }
@@ -110,7 +116,7 @@ export default function StudentDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, [lang, sessionStream]);
 
   React.useEffect(() => {
     void loadData();

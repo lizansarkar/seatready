@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Inter, Noto_Sans_Bengali } from "next/font/google";
 import { Providers } from "@/components/layout/Providers";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,19 +7,8 @@ import { LANG_COOKIE_NAME } from "@/lib/i18n/constants";
 import type { Language } from "@/types/seatready";
 import "./globals.css";
 
-const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-bengali",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
-  display: "swap",
-});
+const GOOGLE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap";
 
 export const metadata: Metadata = {
   title: {
@@ -54,11 +42,16 @@ export default async function RootLayout({
   const initialLang: Language = cookieLang === "EN" ? "EN" : "BN";
 
   return (
-    <html
-      lang={initialLang === "EN" ? "en" : "bn"}
-      className={`${notoSansBengali.variable} ${inter.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang={initialLang === "EN" ? "en" : "bn"} suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
       <body className="min-h-screen bg-[#fafbfa] font-sans text-[#0f1410] antialiased">
         <Providers initialLang={initialLang}>
           {children}

@@ -57,7 +57,7 @@ Minimalist sign-in and registration flow with stream selection (`SCIENCE` / `COM
 ![SeatReady Login Page](docs/screenshots/04-login.png)
 
 ### Pricing, SSLCommerz & Manual Nagad Checkout
-Transparent admission-season passes (`৳99 / 30 days`, `৳299 / 120 days`) supporting both automatic **SSLCommerz** (server-to-server IPN verification) and **Manual Nagad Send Money** with one-tap number copy, TrxID deduplication, and optional screenshot upload (`≤ 2 MB`).
+Transparent admission-season pricing (**`৳0` Free Practice** & **`৳99 / 30 days` Monthly Pro**) supporting both automatic **SSLCommerz** (server-to-server IPN verification) and **Manual Nagad Send Money** with one-tap number copy, TrxID deduplication, and optional screenshot upload (`≤ 2 MB`).
 
 | Pricing & Method Selector | Manual Nagad Checkout |
 | :---: | :---: |
@@ -120,7 +120,7 @@ flowchart LR
 | **Subjects / Chapters** | `117` / `120` | University-authentic subject distributions |
 | **Bilingual MCQs** | `12,560` | 5-year banks (`2021–2025` + `2020`) across Science, Engineering, Commerce & Arts |
 | **Published Mock Exams** | `28` | Full 2025 model tests + diagnostic starter mocks |
-| **Active Plans** | `2` | Monthly Pro (`৳99 / 30d`), Admission Season (`৳299 / 120d`) |
+| **Active Plans** | `2` | Free (`৳0 / forever`), Monthly Pro (`৳99 / 30d`) |
 | **Total DB Footprint** | `~19 MB` | Compact, indexed relational schema |
 
 *(Note: Seeded question banks combine parametric mathematically verified problems and concept pools for full multi-year simulator testing; official past-paper items can be verified and batch-imported anytime via `/admin/questions` Bulk Upload.)*

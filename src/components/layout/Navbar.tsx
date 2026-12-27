@@ -59,8 +59,8 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#e5e7eb] bg-white">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-[#0f1410]/[0.07] bg-[#fafbfa]/80 backdrop-blur-xl supports-[backdrop-filter]:bg-[#fafbfa]/70 transition-colors">
+      <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-4 px-4 sm:px-6">
         {/* Brand */}
         <Link
           href="/"

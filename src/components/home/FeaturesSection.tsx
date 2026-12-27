@@ -39,10 +39,10 @@ export function FeaturesSection() {
   ];
 
   return (
-    <section id="features" className="bg-[#f8faf8] py-16 sm:py-20">
-      <div className="container mx-auto max-w-6xl px-4">
+    <section id="features" className="bg-[#fafbfa] py-16 sm:py-20">
+      <div className="container mx-auto max-w-[1160px] px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-2xl font-bold tracking-tight text-[#0f1410] sm:text-3xl">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[#0f1410] sm:text-3xl">
             {isBn
               ? "ভর্তি সাফল্যের জন্য তৈরি সব ফিচার"
               : "Features Built for Admission Success"}
@@ -60,15 +60,15 @@ export function FeaturesSection() {
             return (
               <div
                 key={item.title}
-                className="rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-xs transition-colors hover:border-[#16301c]/35"
+                className="rounded-2xl border border-[#e5e7eb]/90 bg-white p-6 shadow-[0_6px_24px_-10px_rgba(15,20,16,0.06)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#16301c]/30 hover:shadow-[0_14px_32px_-12px_rgba(22,48,28,0.12)]"
               >
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#eef5f0] text-[#16301c]">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef5f0] text-[#16301c]">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 text-base font-bold text-[#0f1410]">
                   {item.title}
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#4b5563]">
+                <p className="mt-2 text-sm leading-relaxed text-[#4b5563]">
                   {item.desc}
                 </p>
               </div>

@@ -200,7 +200,7 @@ function ManualPaymentContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f8faf8]">
+    <div className="min-h-screen flex flex-col bg-[#fafbfa]">
       <Navbar />
       <main className="flex-1 container max-w-4xl py-8 sm:py-10 space-y-6">
         <Button asChild variant="ghost" size="sm" className="gap-1.5 text-[#4b5563]">
@@ -333,7 +333,7 @@ function ManualPaymentContent() {
                 )}
 
                 {config?.isPlaceholderQr && (
-                  <div className="rounded-xl border border-[#16301c]/15 bg-[#f8faf8] p-3.5 text-xs leading-relaxed text-[#4b5563]">
+                  <div className="rounded-xl border border-[#16301c]/15 bg-[#fafbfa] p-3.5 text-xs leading-relaxed text-[#4b5563]">
                     <p className="font-semibold text-[#0f1410]">
                       {lang === "BN"
                         ? "কিভাবে টাকা পাঠাবেন:"

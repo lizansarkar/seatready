@@ -213,7 +213,7 @@ export function DashboardShell({ children, role, user }: DashboardShellProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[#f8faf8]">
+    <div className="min-h-screen bg-[#fafbfa]">
       {/* Desktop Fixed Sidebar (240px) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-[#e5e7eb] bg-white lg:flex">
         <div className="flex h-16 shrink-0 items-center border-b border-[#e5e7eb] px-5">
@@ -226,8 +226,8 @@ export function DashboardShell({ children, role, user }: DashboardShellProps) {
 
       {/* Main Column */}
       <div className="flex min-h-screen flex-col lg:pl-[240px]">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#e5e7eb] bg-white px-4 sm:px-6 lg:px-8">
+        {/* Top Bar (Twitter-style frosted glass blur) */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#0f1410]/[0.07] bg-[#fafbfa]/80 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-[#fafbfa]/70 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {/* Mobile Drawer Trigger */}
             <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>

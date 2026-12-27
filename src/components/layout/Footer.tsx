@@ -22,8 +22,8 @@ export function Footer() {
   const { t } = useLanguage();
 
   return (
-    <footer className="border-t border-[#e5e7eb] bg-white">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className="border-t border-[#e5e7eb]/80 bg-[#fafbfa]">
+      <div className="mx-auto max-w-[1160px] px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="space-y-4 md:col-span-5">

@@ -52,7 +52,7 @@ export default async function RootLayout({
       className={`${notoSansBengali.variable} ${inter.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-[#f8faf8] font-sans text-[#0f1410] antialiased">
+      <body className="min-h-screen bg-[#fafbfa] font-sans text-[#0f1410] antialiased">
         <Providers initialLang={initialLang}>
           {children}
           <ChatWidget />

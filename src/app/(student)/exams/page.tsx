@@ -38,7 +38,11 @@ const STREAM_TABS: { value: "ALL" | Stream; labelBn: string; labelEn: string }[]
   { value: "ARTS", labelBn: "মানবিক", labelEn: "Arts" },
 ];
 
-const UNIVERSITY_GROUPS = ["ALL", "GST", "DU", "RU", "CU", "JU", "HSTU", "BUP"] as const;
+const ENG_GROUPS = new Set(["BUET", "CUET", "KUET", "RUET"]);
+const UNIVERSITY_GROUPS = [
+  "ALL", "GST", "DU", "RU", "CU", "JU", "HSTU", "BUP",
+  "BUET", "CUET", "KUET", "RUET",
+] as const;
 
 function streamBadgeLabel(stream: Stream, lang: "BN" | "EN"): string {
   switch (stream) {
@@ -172,7 +176,10 @@ export default function ExamCatalogPage() {
             <span className="mr-1 text-xs font-medium text-brand-muted">
               {pickLocalized(lang, "বিশ্ববিদ্যালয়:", "Group:")}
             </span>
-            {UNIVERSITY_GROUPS.map((grp) => {
+            {UNIVERSITY_GROUPS.filter(
+              (grp) =>
+                !studentStream || studentStream === "SCIENCE" || !ENG_GROUPS.has(grp)
+            ).map((grp) => {
               const active = universityGroup === grp;
               return (
                 <button

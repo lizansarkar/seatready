@@ -53,7 +53,6 @@ const getHomeData = unstable_cache(
     ]);
 
     const first = activePlans[0] ?? { priceBdt: 99, durationDays: 30 };
-    const second = activePlans[1] ?? null;
 
     return {
       counts: {
@@ -65,11 +64,10 @@ const getHomeData = unstable_cache(
       plans: {
         priceBdt: first.priceBdt,
         durationDays: first.durationDays,
-        seasonPriceBdt: second ? second.priceBdt : null,
       },
     };
   },
-  ["home-landing-data-v3"],
+  ["home-landing-data-v4"],
   { revalidate: 300 }
 );
 
@@ -83,7 +81,6 @@ export default async function HomePage() {
   let plans: HomePlanSummary = {
     priceBdt: 99,
     durationDays: 30,
-    seasonPriceBdt: 299,
   };
 
   try {
@@ -95,7 +92,7 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f8faf8]">
+    <div className="flex min-h-screen flex-col bg-[#fafbfa]">
       <Navbar />
       <main className="flex flex-1 flex-col">
         <HomeFrame fontClassName={`${poppins.variable} ${hindSiliguri.variable}`}>

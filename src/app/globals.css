@@ -5,7 +5,7 @@
 @layer base {
   :root {
     /* SeatReady Exam-Paper Precision Tokens (#16301c Deep Forest Green) */
-    --background: 120 14% 97.6%; /* #f8faf8 */
+    --background: 120 11% 98.4%; /* #fafbfa */
     --foreground: 132 14% 7%; /* #0f1410 */
 
     --card: 0 0% 100%; /* #ffffff */
@@ -47,7 +47,7 @@
   }
 
   html {
-    background-color: #f8faf8;
+    background-color: #fafbfa;
     color: #0f1410;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;

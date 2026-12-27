@@ -18,29 +18,29 @@ export function LeaderboardPreviewSection() {
   return (
     <section
       id="leaderboard-preview"
-      className="border-t border-[#e5e7eb] bg-white py-16 sm:py-20"
+      className="bg-[#fafbfa] py-14 sm:py-20"
     >
-      <div className="container mx-auto max-w-4xl px-4">
+      <div className="container mx-auto max-w-[820px] px-4 sm:px-6">
         <div className="text-center">
-          <h2 className="text-2xl font-bold tracking-tight text-[#0f1410] sm:text-3xl">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[#0f1410] sm:text-3xl">
             {isBn ? "লাইভ মেধা তালিকার নমুনা" : "Nationwide Live Leaderboard"}
           </h2>
-          <p className="mt-2 text-sm text-[#4b5563]">
+          <p className="mt-2 text-sm text-[#4b5563] sm:text-base">
             {isBn
               ? "উদাহরণ ডেটা — আসল র‍্যাংক প্রতিটি পরীক্ষার প্রথম সাবমিটের ভিত্তিতে তৈরি হয়।"
               : "Sample preview — real rankings use each student's first submitted attempt."}
           </p>
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
+        <div className="mt-9 overflow-hidden rounded-2xl border border-[#e5e7eb]/90 bg-white shadow-[0_14px_38px_-12px_rgba(15,20,16,0.08)]">
           <div className="divide-y divide-gray-100">
             {SAMPLE_ROWS.map((row) => (
               <div
                 key={row.rank}
-                className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#f8faf8]"
+                className="flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#fafbfa] sm:px-6"
               >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f8faf8] font-latin text-xs font-extrabold text-[#0f1410] ring-1 ring-gray-200">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fafbfa] font-latin text-xs font-extrabold text-[#0f1410] ring-1 ring-gray-200">
                     {row.badge ? (
                       <Medal
                         className={`h-4 w-4 ${
@@ -60,13 +60,13 @@ export function LeaderboardPreviewSection() {
                     <p className="truncate text-sm font-bold text-[#0f1410]">
                       {row.rank}. {row.name}
                     </p>
-                    <p className="truncate text-xs text-[#4b5563]">{row.tag}</p>
+                    <p className="truncate text-xs text-[#6b7280]">{row.tag}</p>
                   </div>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-4 text-xs sm:gap-8 sm:text-sm">
                   <span className="font-latin font-medium tabular-nums text-[#4b5563]">
-                    {isBn ? "স্কোর: " : "Score: "}
+                    <span className="hidden sm:inline">{isBn ? "স্কোর: " : "Score: "}</span>
                     <strong className="text-[#0f1410]">{row.score}</strong>
                   </span>
                   <span className="hidden font-latin font-bold tabular-nums text-[#16301c] sm:inline">
@@ -77,10 +77,10 @@ export function LeaderboardPreviewSection() {
             ))}
           </div>
 
-          <div className="border-t border-[#e5e7eb] bg-[#f8faf8] p-3.5">
+          <div className="border-t border-gray-100 bg-[#fafbfa]/70 p-3.5 sm:p-4">
             <Link
               href="/leaderboard"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white py-2.5 text-sm font-semibold text-[#0f1410] transition-colors hover:border-[#16301c]/40 hover:bg-[#eef5f0] hover:text-[#16301c]"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-sm font-semibold text-[#0f1410] transition-colors hover:border-[#16301c]/35 hover:bg-[#eef5f0] hover:text-[#16301c]"
             >
               {isBn ? "সম্পূর্ণ লাইভ লিডারবোর্ড দেখুন" : "View Full Live Leaderboard"}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

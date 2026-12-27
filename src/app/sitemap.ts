@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://seatready.vercel.app"
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://seatready-public.vercel.app"
   ).replace(/\/+$/, "");
   const now = new Date();
 

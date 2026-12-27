@@ -8,6 +8,8 @@
 
 Built for **Public & Engineering University Admission** (**BUET · CUET · KUET · RUET · DU · GST · RU · CU · JU · HSTU · BUP**) across **Science, Commerce, and Arts** streams.
 
+**[🌐 Live Demo: seatready-public.vercel.app](https://seatready-public.vercel.app/)**
+
 ![Next.js 15](https://img.shields.io/badge/Next.js-15.5-0f1410?style=flat-square&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-16301c?style=flat-square&logo=typescript)
 ![Prisma](https://img.shields.io/badge/Prisma-6.19-16301c?style=flat-square&logo=prisma)

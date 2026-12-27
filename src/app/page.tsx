@@ -11,12 +11,12 @@ import {
   type TrustCounts,
 } from "@/components/home/TrustBarSection";
 import { FeaturesSection } from "@/components/home/FeaturesSection";
-import { HowItWorksSection } from "@/components/home/HowItWorksSection";
-import { FinalCtaSection } from "@/components/home/FinalCtaSection";
+import { LeaderboardPreviewSection } from "@/components/home/LeaderboardPreviewSection";
 import {
-  PLACEHOLDER_TRUST_COUNTS,
-  USE_LIVE_DB_COUNTS,
-} from "@/components/home/homeContent";
+  PricingPreviewSection,
+  type HomePlanSummary,
+} from "@/components/home/PricingPreviewSection";
+import { FinalCtaSection } from "@/components/home/FinalCtaSection";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -33,33 +33,65 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "SeatReady — Practice Real Admission Tests & Get Your Rank Instantly",
+  title: "SeatReady — Practice Real Public & Engineering Admission Tests",
   description:
-    "Timed 100-question MCQ admission mock tests for Bangladesh public universities (GST, DU, RU, CU, JU, HSTU, BUP) with instant scores, rankings, and AI explanations.",
+    "Online timed MCQ admission practice platform for Bangladesh public & engineering universities with AI explanations, Mistake Logbook, and progress analytics.",
 };
 
-const getLiveTrustCounts = unstable_cache(
-  async (): Promise<TrustCounts> => {
-    const [questions, mockExams, units, groups] = await Promise.all([
+const getHomeData = unstable_cache(
+  async (): Promise<{ counts: TrustCounts; plans: HomePlanSummary }> => {
+    const [questions, mockExams, units, groups, activePlans] = await Promise.all([
       prisma.question.count(),
       prisma.exam.count({ where: { status: "PUBLISHED" } }),
       prisma.unit.count(),
       prisma.unit.groupBy({ by: ["universityGroup"] }),
+      prisma.plan.findMany({
+        where: { isActive: true },
+        orderBy: { priceBdt: "asc" },
+        select: { priceBdt: true, durationDays: true },
+      }),
     ]);
-    return { questions, mockExams, units, universities: groups.length };
+
+    const first = activePlans[0] ?? { priceBdt: 99, durationDays: 30 };
+    const second = activePlans[1] ?? null;
+
+    return {
+      counts: {
+        questions,
+        mockExams,
+        units,
+        universities: groups.length,
+      },
+      plans: {
+        priceBdt: first.priceBdt,
+        durationDays: first.durationDays,
+        seasonPriceBdt: second ? second.priceBdt : null,
+      },
+    };
   },
-  ["home-trust-counts-v2"],
+  ["home-landing-data-v3"],
   { revalidate: 300 }
 );
 
 export default async function HomePage() {
-  let counts: TrustCounts = PLACEHOLDER_TRUST_COUNTS;
-  if (USE_LIVE_DB_COUNTS) {
-    try {
-      counts = await getLiveTrustCounts();
-    } catch {
-      counts = PLACEHOLDER_TRUST_COUNTS;
-    }
+  let counts: TrustCounts = {
+    questions: 12560,
+    mockExams: 28,
+    units: 25,
+    universities: 11,
+  };
+  let plans: HomePlanSummary = {
+    priceBdt: 99,
+    durationDays: 30,
+    seasonPriceBdt: 299,
+  };
+
+  try {
+    const data = await getHomeData();
+    counts = data.counts;
+    plans = data.plans;
+  } catch {
+    // Fallback gracefully if DB is momentarily unavailable
   }
 
   return (
@@ -67,10 +99,11 @@ export default async function HomePage() {
       <Navbar />
       <main className="flex flex-1 flex-col">
         <HomeFrame fontClassName={`${poppins.variable} ${hindSiliguri.variable}`}>
-          <HeroSection />
+          <HeroSection totalQuestions={counts.questions} />
           <TrustBarSection counts={counts} />
           <FeaturesSection />
-          <HowItWorksSection />
+          <LeaderboardPreviewSection />
+          <PricingPreviewSection plans={plans} />
           <FinalCtaSection />
         </HomeFrame>
       </main>

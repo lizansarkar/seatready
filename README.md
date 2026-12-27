@@ -6,7 +6,7 @@
 
 **Lightweight, bilingual (`বাংলা | EN`) timed MCQ & OMR admission exam simulator for Bangladesh public universities.**
 
-Built for **GST · DU · RU · CU · JU · HSTU · BUP** across **Science, Commerce, and Arts** streams.
+Built for **Public & Engineering University Admission** (**BUET · CUET · KUET · RUET · DU · GST · RU · CU · JU · HSTU · BUP**) across **Science, Commerce, and Arts** streams.
 
 ![Next.js 15](https://img.shields.io/badge/Next.js-15.5-0f1410?style=flat-square&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-16301c?style=flat-square&logo=typescript)
@@ -35,7 +35,7 @@ Every year, hundreds of thousands of HSC graduates in Bangladesh prepare for pub
 ## Visual Tour (Real Production Screenshots)
 
 ### Landing Page (Desktop & Mobile)
-Clean exam-paper layout with a zero-CLS typing headline, live database trust numbers (`10,560+` MCQs, `24` mocks, `21` units, `7` universities), features, 3-step flow, and clear CTAs.
+Clean exam-paper layout inspired by modern admission-prep SaaS: a zero-CLS typing headline, CSS smartphone exam preview with floating scorecard, elevated live database counter (`12,560+` MCQs, `28` mocks, `25` units, `11` universities), features, live leaderboard preview, pricing cards, and bold `#16301c` final CTA.
 
 | Desktop (Full Page) | Mobile (`390×844`) |
 | :---: | :---: |
@@ -94,7 +94,7 @@ flowchart LR
 | **Fair Merit Ranking** | Only a student's **first** submitted attempt on an exam counts toward rankings (`isRankedAttempt = true`), scored with PostgreSQL `RANK() OVER (ORDER BY score DESC, submitted_at ASC, duration_seconds ASC)`. |
 | **Strict Stream Isolation** | Students only query and start exams from their own registered stream (`SCIENCE`, `COMMERCE`, or `ARTS`), eliminating wasted payloads and cross-stream clutter. |
 | **Dual Payment Engine** | **SSLCommerz** redirects never unlock access on their own — only a verified server-to-server IPN (`val_id` + DB `amountBdt` match) creates a subscription. **Manual Nagad** submissions enforce unique uppercase `TrxID`, validate screenshot file bytes (`≤ 2 MB`), and use PostgreSQL `FOR UPDATE` row locks on admin approval. |
-| **AI Tutor & Streaming Helper** | Exam-level **AI Explanations** (`@google/genai`, `gemini-3.5-flash-lite`) are gated behind paid subscriptions. The floating **SeatReady Helper** streams replies token-by-token and enforces persistent atomic daily quotas in PostgreSQL (**Guest: 5/day · Free: 10/day · Pro/Admin: 100/day**). |
+| **AI Tutor & Streaming Helper** | Exam-level **AI Explanations** (`@google/genai`, `gemini-3.5-flash-lite`) are gated behind paid subscriptions (**Pro: 30/day · Admin: 100/day**). The floating **SeatReady Helper** streams replies token-by-token with persistent atomic daily quotas in PostgreSQL (**Guest: 3/day · Free: 8/day · Pro: 50/day · Admin: 150/day**) plus a **global daily circuit breaker (1,500/day)**. |
 | **Instant Bilingual Switching** | Single database row holds both Bangla and English text (`questionTextBn`/`En`), switched instantaneously in UI via cookie + `localStorage` with zero hydration flicker. |
 
 ---
@@ -115,11 +115,11 @@ flowchart LR
 
 | Entity | Count | Notes |
 | :--- | :---: | :--- |
-| **Universities** | `7` | `GST`, `DU`, `RU`, `CU`, `JU`, `HSTU`, `BUP` |
-| **Admission Units** | `21` | `7` universities × `3` streams (`SCIENCE`, `COMMERCE`, `ARTS`) |
-| **Subjects / Chapters** | `102` / `105` | University-authentic subject distributions |
-| **Bilingual MCQs** | `10,560` | `3,520` per stream across 5-year banks (`2021–2025` + `2020`) |
-| **Published Mock Exams** | `24` | Full 2025 model tests + diagnostic starter mocks |
+| **Universities** | `11` | `BUET`, `CUET`, `KUET`, `RUET`, `GST`, `DU`, `RU`, `CU`, `JU`, `HSTU`, `BUP` |
+| **Admission Units** | `25` | `7` × `3` general streams + `4` engineering Science units |
+| **Subjects / Chapters** | `117` / `120` | University-authentic subject distributions |
+| **Bilingual MCQs** | `12,560` | 5-year banks (`2021–2025` + `2020`) across Science, Engineering, Commerce & Arts |
+| **Published Mock Exams** | `28` | Full 2025 model tests + diagnostic starter mocks |
 | **Active Plans** | `2` | Monthly Pro (`৳99 / 30d`), Admission Season (`৳299 / 120d`) |
 | **Total DB Footprint** | `~19 MB` | Compact, indexed relational schema |
 

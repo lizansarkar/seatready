@@ -216,13 +216,23 @@ export function PracticeLauncher() {
         </p>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+          <div
+            className={cn(
+              "grid grid-cols-2 gap-2.5 sm:grid-cols-4",
+              universities.length <= 7 ? "lg:grid-cols-7" : "lg:grid-cols-6"
+            )}
+          >
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <div key={i} className="h-16 animate-pulse rounded-xl bg-[#eef5f0]" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+          <div
+            className={cn(
+              "grid grid-cols-2 gap-2.5 sm:grid-cols-4",
+              universities.length <= 7 ? "lg:grid-cols-7" : "lg:grid-cols-6"
+            )}
+          >
             {universities.map((uni) => {
               const active = selectedGroup === uni.code;
               const hasQs = uni.questionCount > 0;

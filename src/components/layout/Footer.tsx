@@ -4,7 +4,19 @@ import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
 import { Logo } from "./Logo";
 
-const UNIVERSITY_CLUSTERS = ["GST", "DU", "RU", "CU", "JU", "HSTU", "BUP"] as const;
+const UNIVERSITY_CLUSTERS = [
+  "BUET",
+  "CUET",
+  "KUET",
+  "RUET",
+  "DU",
+  "GST",
+  "RU",
+  "CU",
+  "JU",
+  "HSTU",
+  "BUP",
+] as const;
 
 export function Footer() {
   const { t } = useLanguage();

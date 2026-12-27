@@ -3,36 +3,49 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { FINAL_CTA_CONTENT, tHome } from "./homeContent";
 
 export function FinalCtaSection() {
   const { lang } = useLanguage();
-  const c = FINAL_CTA_CONTENT;
+  const isBn = lang === "BN";
 
   return (
-    <section className="bg-[#16301c] py-14 text-white sm:py-16">
-      <div className="container mx-auto max-w-4xl px-4 text-center">
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          {tHome(lang, c.heading)}
+    <section className="relative overflow-hidden bg-[#16301c] py-16 text-white sm:py-20">
+      {/* Subtle pure-CSS curved ring accents matching the reference aesthetic */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -left-16 h-60 w-60 rounded-full border-[26px] border-white/[0.06]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full border-[26px] border-white/[0.08]"
+      />
+
+      <div className="container relative mx-auto max-w-3xl px-4 text-center">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+          {isBn
+            ? "আপনার কাঙ্ক্ষিত আসন নিশ্চিত করতে প্রস্তুত?"
+            : "Ready to secure your university seat?"}
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm text-white/80 sm:text-base">
-          {tHome(lang, c.subtitle)}
+          {isBn
+            ? "আজই একটি সময়বদ্ধ ফ্রি মক টেস্ট দিয়ে আপনার প্রকৃত অবস্থান ও উন্নতির ক্ষেত্রগুলো জেনে নিন।"
+            : "Start practicing with timed exams, AI explanations, and live diagnostics today."}
         </p>
-        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+
+        <div className="mt-7 flex justify-center">
           <Link
             href="/exams"
-            className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-white px-7 py-3 text-sm font-bold text-[#16301c] transition-colors hover:bg-[#eef5f0] sm:text-base"
+            className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-white px-8 py-3 text-sm font-bold text-[#16301c] shadow-sm transition-colors hover:bg-[#eef5f0] sm:text-base"
           >
-            {tHome(lang, c.button)}
+            {isBn ? "এখনই ফ্রি মক টেস্ট শুরু করুন" : "Start Free Mock Test Now"}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <Link
-            href="/pricing"
-            className="inline-flex min-h-[50px] items-center justify-center rounded-xl border border-white/30 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:text-base"
-          >
-            {lang === "BN" ? "প্রো প্ল্যান দেখুন (৳৯৯ থেকে)" : "View Plans (from ৳99)"}
-          </Link>
         </div>
+        <p className="mt-3 text-xs text-white/65">
+          {isBn
+            ? "ক্রেডিট কার্ড লাগবে না • তাৎক্ষণিক ড্যাশবোর্ড অ্যাক্সেস"
+            : "No credit card required · Instant dashboard access"}
+        </p>
       </div>
     </section>
   );

@@ -11,13 +11,17 @@ import type { Stream } from "@/types/seatready";
 export const dynamic = "force-dynamic";
 
 const UNIVERSITY_GROUPS = [
-  { code: "GST", nameBn: "গুচ্ছ (GST)", nameEn: "GST Cluster" },
-  { code: "DU", nameBn: "ঢাবি (DU)", nameEn: "Dhaka Univ (DU)" },
-  { code: "RU", nameBn: "রাবি (RU)", nameEn: "Rajshahi Univ (RU)" },
-  { code: "CU", nameBn: "চবি (CU)", nameEn: "Chittagong Univ (CU)" },
-  { code: "JU", nameBn: "জাবি (JU)", nameEn: "Jahangirnagar (JU)" },
-  { code: "HSTU", nameBn: "হাবিপ্রবি (HSTU)", nameEn: "HSTU" },
-  { code: "BUP", nameBn: "বিইউপি (BUP)", nameEn: "BUP" },
+  { code: "GST", nameBn: "গুচ্ছ (GST)", nameEn: "GST Cluster", engineeringOnly: false },
+  { code: "DU", nameBn: "ঢাবি (DU)", nameEn: "Dhaka Univ (DU)", engineeringOnly: false },
+  { code: "RU", nameBn: "রাবি (RU)", nameEn: "Rajshahi Univ (RU)", engineeringOnly: false },
+  { code: "CU", nameBn: "চবি (CU)", nameEn: "Chittagong Univ (CU)", engineeringOnly: false },
+  { code: "JU", nameBn: "জাবি (JU)", nameEn: "Jahangirnagar (JU)", engineeringOnly: false },
+  { code: "HSTU", nameBn: "হাবিপ্রবি (HSTU)", nameEn: "HSTU", engineeringOnly: false },
+  { code: "BUP", nameBn: "বিইউপি (BUP)", nameEn: "BUP", engineeringOnly: false },
+  { code: "BUET", nameBn: "বুয়েট (BUET)", nameEn: "BUET", engineeringOnly: true },
+  { code: "CUET", nameBn: "চুয়েট (CUET)", nameEn: "CUET", engineeringOnly: true },
+  { code: "KUET", nameBn: "কুয়েট (KUET)", nameEn: "KUET", engineeringOnly: true },
+  { code: "RUET", nameBn: "রুয়েট (RUET)", nameEn: "RUET", engineeringOnly: true },
 ] as const;
 
 const TIME_PRESETS = [
@@ -122,7 +126,11 @@ function getCachedPracticeOptions(stream: Stream) {
         });
       }
 
-      const universities = UNIVERSITY_GROUPS.map((u) => {
+      const visibleGroups = UNIVERSITY_GROUPS.filter(
+        (u) => !u.engineeringOnly || stream === "SCIENCE"
+      );
+
+      const universities = visibleGroups.map((u) => {
         const yearsMap = uniYearMap.get(u.code);
         const years = yearsMap
           ? Array.from(yearsMap.values()).sort((a, b) => b.year - a.year)
@@ -144,7 +152,7 @@ function getCachedPracticeOptions(stream: Stream) {
         timePresets: TIME_PRESETS,
       };
     },
-    ["practice-options-v2", stream],
+    ["practice-options-v3", stream],
     {
       revalidate: 60,
       tags: [CATALOG_CACHE_TAG],

@@ -12,7 +12,10 @@ import { round2 } from "@/lib/scoring";
 import type { Stream } from "@/types/seatready";
 
 const startPracticeSchema = z.object({
-  universityGroup: z.enum(["GST", "DU", "RU", "CU", "JU", "HSTU", "BUP"]),
+  universityGroup: z.enum([
+    "GST", "DU", "RU", "CU", "JU", "HSTU", "BUP",
+    "BUET", "CUET", "KUET", "RUET",
+  ]),
   year: z.number().int().min(2015).max(2030),
   durationMinutes: z.union([
     z.literal(10),

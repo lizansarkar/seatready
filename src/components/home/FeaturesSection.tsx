@@ -1,51 +1,75 @@
 "use client";
 
-import { Smartphone, Sparkles, Timer, Trophy } from "lucide-react";
+import { BarChart3, Clock, FileText, Sparkles } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { FEATURES_CONTENT, tHome } from "./homeContent";
-
-const ICONS = {
-  timer: Timer,
-  trophy: Trophy,
-  sparkles: Sparkles,
-  smartphone: Smartphone,
-} as const;
 
 export function FeaturesSection() {
   const { lang } = useLanguage();
-  const c = FEATURES_CONTENT;
+  const isBn = lang === "BN";
+
+  const items = [
+    {
+      icon: Clock,
+      title: isBn ? "আসল পরীক্ষার টাইমিং" : "Real Exam Timing",
+      desc: isBn
+        ? "সার্ভার-সিঙ্কড কাউন্টডাউন, পজ/রিজিউম, -০.২৫ নেগেটিভ মার্কিং ও ১–১০০ OMR শিট।"
+        : "Server-synced countdowns, real pause/resume, authentic negative marking, and 1–100 OMR pacing.",
+    },
+    {
+      icon: FileText,
+      title: isBn ? "সহজ ও দ্বিভাষিক পাঠ" : "Easy Bilingual Reading",
+      desc: isBn
+        ? "এক ক্লিকে বাংলা ও ইংরেজি প্রশ্ন বদল, অটো-সেভ এবং মোবাইল ডেটা-সাশ্রয়ী হালকা ডিজাইন।"
+        : "One-tap Bangla & English switching with offline-safe auto-save designed for budget phones.",
+    },
+    {
+      icon: Sparkles,
+      title: isBn ? "AI ব্যাখ্যা ও সমাধান" : "AI Explanations",
+      desc: isBn
+        ? "ভুল উত্তরের সহজ ব্যাখ্যা, পরীক্ষার ফাঁদ সতর্কতা ও শর্টকাট ট্রিক — ফেয়ার-ইউজ কোটাসহ।"
+        : "Step-by-step Gemini explanations, shortcuts, and exam-trap warnings right on reviewed questions.",
+    },
+    {
+      icon: BarChart3,
+      title: isBn ? "প্রোগ্রেস ও দুর্বলতা" : "Subject Analytics",
+      desc: isBn
+        ? "কোন অধ্যায় ও বিষয়ে নম্বর যাচ্ছে তা বুঝে ভুলের খাতায় (Mistake Logbook) রিভিশন করুন।"
+        : "Track accuracy by subject and chapter so you immediately know where to improve next.",
+    },
+  ];
 
   return (
-    <section id="features" className="bg-[#f8faf8] py-14 sm:py-16">
+    <section id="features" className="bg-[#f8faf8] py-16 sm:py-20">
       <div className="container mx-auto max-w-6xl px-4">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#16301c]">
-            {tHome(lang, c.eyebrow)}
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0f1410] sm:text-3xl">
-            {tHome(lang, c.heading)}
+          <h2 className="text-2xl font-bold tracking-tight text-[#0f1410] sm:text-3xl">
+            {isBn
+              ? "ভর্তি সাফল্যের জন্য তৈরি সব ফিচার"
+              : "Features Built for Admission Success"}
           </h2>
           <p className="mt-2.5 text-sm text-[#4b5563] sm:text-base">
-            {tHome(lang, c.subtitle)}
+            {isBn
+              ? "পড়া, অনুশীলন, AI দিয়ে বোঝা এবং অগ্রগতি দেখা — সবকিছু এক প্ল্যাটফর্মে।"
+              : "Everything you need to practice smarter and secure your university seat."}
           </p>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {c.items.map((item) => {
-            const Icon = ICONS[item.icon];
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((item) => {
+            const Icon = item.icon;
             return (
               <div
-                key={item.title.en}
-                className="rounded-xl border border-[#e5e7eb] bg-white p-5 transition-colors hover:border-[#16301c]/30"
+                key={item.title}
+                className="rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-xs transition-colors hover:border-[#16301c]/35"
               >
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#eef5f0] text-[#16301c]">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 text-base font-bold text-[#0f1410]">
-                  {tHome(lang, item.title)}
+                  {item.title}
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#4b5563]">
-                  {tHome(lang, item.description)}
+                  {item.desc}
                 </p>
               </div>
             );

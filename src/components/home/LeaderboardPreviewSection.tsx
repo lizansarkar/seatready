@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, Medal } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+
+const SAMPLE_ROWS = [
+  { rank: 1, name: "Nafis Ahmed", tag: "DU / BUET Track", score: "94.5 / 100", badge: "gold" as const },
+  { rank: 2, name: "Sanzida Rahman", tag: "GST Science", score: "92.0 / 100", badge: "silver" as const },
+  { rank: 3, name: "Tanvir Hasan", tag: "CU / RU Commerce", score: "91.2 / 100", badge: "bronze" as const },
+  { rank: 4, name: "Mehedi Hasan", tag: "JU / DU Arts", score: "89.5 / 100", badge: null },
+];
+
+export function LeaderboardPreviewSection() {
+  const { lang } = useLanguage();
+  const isBn = lang === "BN";
+
+  return (
+    <section
+      id="leaderboard-preview"
+      className="border-t border-[#e5e7eb] bg-white py-16 sm:py-20"
+    >
+      <div className="container mx-auto max-w-4xl px-4">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold tracking-tight text-[#0f1410] sm:text-3xl">
+            {isBn ? "লাইভ মেধা তালিকার নমুনা" : "Nationwide Live Leaderboard"}
+          </h2>
+          <p className="mt-2 text-sm text-[#4b5563]">
+            {isBn
+              ? "উদাহরণ ডেটা — আসল র‍্যাংক প্রতিটি পরীক্ষার প্রথম সাবমিটের ভিত্তিতে তৈরি হয়।"
+              : "Sample preview — real rankings use each student's first submitted attempt."}
+          </p>
+        </div>
+
+        <div className="mt-8 overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
+          <div className="divide-y divide-gray-100">
+            {SAMPLE_ROWS.map((row) => (
+              <div
+                key={row.rank}
+                className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#f8faf8]"
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f8faf8] font-latin text-xs font-extrabold text-[#0f1410] ring-1 ring-gray-200">
+                    {row.badge ? (
+                      <Medal
+                        className={`h-4 w-4 ${
+                          row.badge === "gold"
+                            ? "text-amber-500"
+                            : row.badge === "silver"
+                              ? "text-slate-400"
+                              : "text-orange-600"
+                        }`}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      row.rank
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#0f1410]">
+                      {row.rank}. {row.name}
+                    </p>
+                    <p className="truncate text-xs text-[#4b5563]">{row.tag}</p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-4 text-xs sm:gap-8 sm:text-sm">
+                  <span className="font-latin font-medium tabular-nums text-[#4b5563]">
+                    {isBn ? "স্কোর: " : "Score: "}
+                    <strong className="text-[#0f1410]">{row.score}</strong>
+                  </span>
+                  <span className="hidden font-latin font-bold tabular-nums text-[#16301c] sm:inline">
+                    Rank #{row.rank}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-[#e5e7eb] bg-[#f8faf8] p-3.5">
+            <Link
+              href="/leaderboard"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white py-2.5 text-sm font-semibold text-[#0f1410] transition-colors hover:border-[#16301c]/40 hover:bg-[#eef5f0] hover:text-[#16301c]"
+            >
+              {isBn ? "সম্পূর্ণ লাইভ লিডারবোর্ড দেখুন" : "View Full Live Leaderboard"}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -6,6 +6,7 @@ import {
   parseJsonBody,
   requireSession,
 } from "@/lib/api-utils";
+import { AI_LIMITS, consumeAiQuota } from "@/lib/ai-quota";
 import {
   checkAiRateLimit,
   generateQuestionExplanation,
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const rate = checkAiRateLimit(userId);
+    const rate = checkAiRateLimit(`explain:${userId}`);
     if (!rate.allowed) {
       return NextResponse.json(
         {
@@ -46,12 +47,36 @@ export async function POST(req: Request) {
       );
     }
 
-    // Fail fast if GEMINI_API_KEY is missing so we don't do unnecessary DB work
+    // Fail fast if GEMINI_API_KEY is missing so we don't consume daily quota or hit DB
     if (!process.env.GEMINI_API_KEY?.trim()) {
       return jsonError(
         503,
         "AI Tutor is not configured yet (missing GEMINI_API_KEY).",
         "AI_NOT_CONFIGURED"
+      );
+    }
+
+    // Enforce persistent daily AI Tutor cap (Pro: 30/day, Admin: 100/day + global circuit breaker)
+    const explainLimit = isAdmin ? AI_LIMITS.explainAdminDaily : AI_LIMITS.explainProDaily;
+    const quota = await consumeAiQuota(`explain:user:${userId}`, explainLimit);
+    if (!quota.allowed) {
+      const msg =
+        quota.reason === "GLOBAL_LIMIT"
+          ? "AI Tutor has reached today's system capacity. Please try again tomorrow."
+          : `You have reached today's fair-use limit of ${explainLimit} AI explanations. Please try again tomorrow.`;
+      return NextResponse.json(
+        {
+          error: msg,
+          code: quota.reason === "GLOBAL_LIMIT" ? "GLOBAL_LIMIT_REACHED" : "DAILY_LIMIT_REACHED",
+          limit: explainLimit,
+        },
+        {
+          status: 429,
+          headers: {
+            "X-AI-Remaining": "0",
+            "X-AI-Limit": String(explainLimit),
+          },
+        }
       );
     }
 
@@ -177,7 +202,12 @@ export async function POST(req: Request) {
       model: generated.model,
     };
 
-    return NextResponse.json(response);
+    return NextResponse.json(response, {
+      headers: {
+        "X-AI-Remaining": String(quota.remaining),
+        "X-AI-Limit": String(explainLimit),
+      },
+    });
   } catch (err) {
     return handleApiError(err);
   }
